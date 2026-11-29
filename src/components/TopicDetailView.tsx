@@ -480,37 +480,70 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Interactive Flip Card */}
+              {/* Interactive 3D Flip Card */}
               <div
                 onClick={() => setIsFlipped((f) => !f)}
-                className="cursor-pointer select-none rounded-2xl bg-white dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 hover:border-indigo-400 dark:hover:border-indigo-600 p-6 sm:p-10 min-h-[260px] flex flex-col justify-between transition-all shadow-sm"
+                className="cursor-pointer select-none [perspective:1400px]"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                    {isFlipped ? 'Antwort & Erklärung' : 'Frage (Active Recall)'}
-                  </span>
-                  <span
-                    className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
-                      FLASHCARD_RATING_CONFIG[
-                        flashcardRatings[activeCard.id] || 'unrated'
-                      ].badgeClass
-                    }`}
-                  >
-                    {
-                      FLASHCARD_RATING_CONFIG[
-                        flashcardRatings[activeCard.id] || 'unrated'
-                      ].label
-                    }
-                  </span>
-                </div>
-
-                <div className="my-6">
-                  {!isFlipped ? (
-                    <div className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100">
-                      <RichText content={activeCard.question} />
+                <div
+                  className={`relative grid min-h-[260px] w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d] ${
+                    isFlipped ? '[transform:rotateX(180deg)]' : ''
+                  }`}
+                >
+                  {/* FRONT FACE: Question */}
+                  <div className="[grid-area:1/1] [backface-visibility:hidden] rounded-2xl bg-white dark:bg-zinc-900 border-2 border-zinc-200 dark:border-zinc-800 hover:border-indigo-400 dark:hover:border-indigo-600 p-6 sm:p-10 flex flex-col justify-between transition-colors shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        Frage (Active Recall)
+                      </span>
+                      <span
+                        className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
+                          FLASHCARD_RATING_CONFIG[
+                            flashcardRatings[activeCard.id] || 'unrated'
+                          ].badgeClass
+                        }`}
+                      >
+                        {
+                          FLASHCARD_RATING_CONFIG[
+                            flashcardRatings[activeCard.id] || 'unrated'
+                          ].label
+                        }
+                      </span>
                     </div>
-                  ) : (
-                    <div className="space-y-3">
+
+                    <div className="my-6">
+                      <div className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100">
+                        <RichText content={activeCard.question} />
+                      </div>
+                    </div>
+
+                    <div className="text-center text-xs text-zinc-400">
+                      Klicke auf die Karte, um sie umzudrehen
+                    </div>
+                  </div>
+
+                  {/* BACK FACE: Answer */}
+                  <div className="[grid-area:1/1] [backface-visibility:hidden] [transform:rotateX(180deg)] rounded-2xl bg-white dark:bg-zinc-900 border-2 border-indigo-300 dark:border-indigo-700/80 hover:border-indigo-400 dark:hover:border-indigo-500 p-6 sm:p-10 flex flex-col justify-between transition-colors shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        Antwort & Erklärung
+                      </span>
+                      <span
+                        className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${
+                          FLASHCARD_RATING_CONFIG[
+                            flashcardRatings[activeCard.id] || 'unrated'
+                          ].badgeClass
+                        }`}
+                      >
+                        {
+                          FLASHCARD_RATING_CONFIG[
+                            flashcardRatings[activeCard.id] || 'unrated'
+                          ].label
+                        }
+                      </span>
+                    </div>
+
+                    <div className="my-6 space-y-3">
                       <div className="text-xs text-zinc-400 border-b border-zinc-100 dark:border-zinc-800 pb-2">
                         <RichText content={activeCard.question} />
                       </div>
@@ -518,13 +551,11 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
                         <RichText content={activeCard.answer} />
                       </div>
                     </div>
-                  )}
-                </div>
 
-                <div className="text-center text-xs text-zinc-400">
-                  {isFlipped
-                    ? 'Bewerte unten, wie gut du die Antwort wusstest (Spaced Repetition)'
-                    : 'Klicke auf die Karte, um die Lösung aufzudecken'}
+                    <div className="text-center text-xs text-zinc-400">
+                      Bewerte unten, wie gut du die Antwort wusstest (Spaced Repetition)
+                    </div>
+                  </div>
                 </div>
               </div>
 
