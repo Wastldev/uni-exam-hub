@@ -661,7 +661,7 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
                   className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 sm:p-6 space-y-4"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+                    <span className="text-[11px] font-sans font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
                       Frage {qIdx + 1} von {topic.quiz.length}
                     </span>
                     {isSubmitted && (
@@ -685,27 +685,35 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
                     )}
                   </div>
 
-                  <div className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+                  <div className="text-base sm:text-[17px] font-bold text-zinc-900 dark:text-zinc-100 leading-snug [&>div>p]:my-0">
                     <RichText content={q.question} />
                   </div>
 
                   {q.code && <CodeViewer block={q.code} />}
 
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {q.options.map((opt, optIdx) => {
                       let btnStyle =
-                        'border-zinc-200 dark:border-zinc-800 hover:border-indigo-400 dark:hover:border-indigo-600 bg-zinc-50/60 dark:bg-zinc-950/40';
+                        'border-zinc-200 dark:border-zinc-800 hover:border-indigo-400 dark:hover:border-indigo-600 bg-zinc-50/60 dark:bg-zinc-950/40 hover:bg-zinc-100/70 dark:hover:bg-zinc-900';
+                      let badgeStyle =
+                        'bg-zinc-200/80 dark:bg-zinc-800/90 text-zinc-700 dark:text-zinc-300 border-zinc-300/60 dark:border-zinc-700/80 group-hover:border-indigo-400/60 group-hover:text-indigo-600 dark:group-hover:text-indigo-400';
 
                       if (isSubmitted) {
                         if (optIdx === q.correctIndex) {
                           btnStyle =
-                            'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200';
+                            'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200';
+                          badgeStyle =
+                            'bg-emerald-600 text-white border-emerald-600';
                         } else if (optIdx === selectedOpt) {
                           btnStyle =
-                            'border-rose-500 bg-rose-50/80 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200';
+                            'border-rose-500 bg-rose-50/80 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200';
+                          badgeStyle =
+                            'bg-rose-600 text-white border-rose-600';
                         } else {
                           btnStyle =
-                            'border-zinc-200 dark:border-zinc-800 opacity-60';
+                            'border-zinc-200 dark:border-zinc-800/80 opacity-55';
+                          badgeStyle =
+                            'bg-zinc-200/60 dark:bg-zinc-800/60 text-zinc-500 border-transparent';
                         }
                       }
 
@@ -714,12 +722,14 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
                           key={optIdx}
                           disabled={isSubmitted}
                           onClick={() => handleSelectQuizOption(q.id, optIdx)}
-                          className={`w-full text-left p-3.5 rounded-xl border text-sm transition-all flex items-start gap-3 ${btnStyle}`}
+                          className={`group w-full text-left px-4 py-3 rounded-xl border text-sm transition-all flex items-center gap-3.5 ${btnStyle}`}
                         >
-                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 shrink-0 mt-0.5">
+                          <span
+                            className={`w-7 h-7 rounded-lg border font-sans text-xs font-bold flex items-center justify-center shrink-0 transition-colors ${badgeStyle}`}
+                          >
                             {String.fromCharCode(65 + optIdx)}
                           </span>
-                          <div className="flex-1">
+                          <div className="flex-1 font-medium text-zinc-800 dark:text-zinc-200 [&>div>p]:my-0">
                             <RichText content={opt} className="!space-y-0" />
                           </div>
                         </button>
