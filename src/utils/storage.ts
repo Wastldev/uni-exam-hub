@@ -3,6 +3,93 @@ import { subjects } from '../content';
 
 const STORAGE_KEY = 'uni_exam_hub_progress_v1';
 const THEME_KEY = 'uni_exam_hub_theme_v1';
+const THEME_SETTINGS_KEY = 'uni_exam_hub_theme_settings_v1';
+
+export type ThemeMode = 'dark' | 'light' | 'system';
+export type ThemeAccent = 'indigo' | 'emerald' | 'sky' | 'rose' | 'amber' | 'violet';
+export type ThemeSurface = 'zinc' | 'slate' | 'stone' | 'midnight' | 'oled';
+
+export interface ThemeSettings {
+  mode: ThemeMode;
+  accent: ThemeAccent;
+  surface: ThemeSurface;
+}
+
+export interface ThemePreset {
+  id: string;
+  name: string;
+  description: string;
+  settings: ThemeSettings;
+  previewBg: string;
+  previewCard: string;
+  previewAccent: string;
+}
+
+export const THEME_PRESETS: ThemePreset[] = [
+  {
+    id: 'default-dark',
+    name: 'THI Indigo Dark',
+    description: 'Klassischer dunkler Modus mit Indigo-Akzent',
+    settings: { mode: 'dark', accent: 'indigo', surface: 'zinc' },
+    previewBg: '#09090b',
+    previewCard: '#18181b',
+    previewAccent: '#6366f1',
+  },
+  {
+    id: 'default-light',
+    name: 'Clarion Light',
+    description: 'Heller, kontrastreicher Lernmodus für tagsüber',
+    settings: { mode: 'light', accent: 'indigo', surface: 'zinc' },
+    previewBg: '#fafafa',
+    previewCard: '#ffffff',
+    previewAccent: '#4f46e5',
+  },
+  {
+    id: 'ocean-slate',
+    name: 'Nordic Ocean',
+    description: 'Kühles Schiefergrau mit klarem Sky-Blau',
+    settings: { mode: 'dark', accent: 'sky', surface: 'slate' },
+    previewBg: '#020617',
+    previewCard: '#0f172a',
+    previewAccent: '#0ea5e9',
+  },
+  {
+    id: 'forest-emerald',
+    name: 'Emerald Focus',
+    description: 'Augenschonendes Smaragdgrün für lange Sessions',
+    settings: { mode: 'dark', accent: 'emerald', surface: 'zinc' },
+    previewBg: '#09090b',
+    previewCard: '#18181b',
+    previewAccent: '#10b981',
+  },
+  {
+    id: 'warm-paper',
+    name: 'Warm Paper (Sepia)',
+    description: 'Warmer Papier-Hintergrund wie im echten Skript',
+    settings: { mode: 'light', accent: 'amber', surface: 'stone' },
+    previewBg: '#faf8f5',
+    previewCard: '#f5f2eb',
+    previewAccent: '#d97706',
+  },
+  {
+    id: 'midnight-violet',
+    name: 'Midnight Cyber',
+    description: 'Tiefes Mitternachtsblau mit Violett-Highlights',
+    settings: { mode: 'dark', accent: 'violet', surface: 'midnight' },
+    previewBg: '#070914',
+    previewCard: '#0f1324',
+    previewAccent: '#8b5cf6',
+  },
+  {
+    id: 'oled-crimson',
+    name: 'OLED Pitch Black',
+    description: '100% echtes Schwarz mit markantem Rose-Akzent',
+    settings: { mode: 'dark', accent: 'rose', surface: 'oled' },
+    previewBg: '#000000',
+    previewCard: '#0c0c0c',
+    previewAccent: '#f43f5e',
+  },
+];
 
 export function getDefaultProgressState(): UserProgressState {
   const examDates: Record<string, string> = {};
@@ -88,22 +175,57 @@ export function parseImportedProgressJson(jsonString: string): UserProgressState
   };
 }
 
-export function loadThemePreference(): 'dark' | 'light' {
+export function loadThemeSettings(): ThemeSettings {
   try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
+    const raw = localStorage.getItem(THEME_SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ThemeSettings>;
+      const validModes: ThemeMode[] = ['dark', 'light', 'system'];
+      const validAccents: ThemeAccent[] = ['indigo', 'emerald', 'sky', 'rose', 'amber', 'violet'];
+      const validSurfaces: ThemeSurface[] = ['zinc', 'slate', 'stone', 'midnight', 'oled'];
+
+      return {
+        mode: validModes.includes(parsed.mode as ThemeMode) ? (parsed.mode as ThemeMode) : 'dark',
+        accent: validAccents.includes(parsed.accent as ThemeAccent) ? (parsed.accent as ThemeAccent) : 'indigo',
+        surface: validSurfaces.includes(parsed.surface as ThemeSurface) ? (parsed.surface as ThemeSurface) : 'zinc',
+      };
+    }
+
+    // Legacy fallback
+    const legacy = localStorage.getItem(THEME_KEY);
+    if (legacy === 'dark' || legacy === 'light') {
+      return { mode: legacy, accent: 'indigo', surface: 'zinc' };
+    }
   } catch {
     // ignore
   }
-  return 'dark';
+  return { mode: 'dark', accent: 'indigo', surface: 'zinc' };
+}
+
+export function saveThemeSettings(settings: ThemeSettings): void {
+  try {
+    localStorage.setItem(THEME_SETTINGS_KEY, JSON.stringify(settings));
+    if (settings.mode === 'dark' || settings.mode === 'light') {
+      localStorage.setItem(THEME_KEY, settings.mode);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function loadThemePreference(): 'dark' | 'light' {
+  const s = loadThemeSettings();
+  if (s.mode === 'system') {
+    return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches
+      ? 'light'
+      : 'dark';
+  }
+  return s.mode;
 }
 
 export function saveThemePreference(theme: 'dark' | 'light'): void {
-  try {
-    localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    // ignore
-  }
+  const current = loadThemeSettings();
+  saveThemeSettings({ ...current, mode: theme });
 }
 
 export const STATUS_CONFIG: Record<

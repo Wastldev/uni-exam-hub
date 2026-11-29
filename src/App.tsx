@@ -13,6 +13,7 @@ import {
   BookOpen,
   FolderGit2,
   CheckCircle2,
+  Settings,
 } from 'lucide-react';
 import { subjects } from './content';
 import {
@@ -25,12 +26,14 @@ import {
   saveProgressState,
   exportProgressAsJson,
   parseImportedProgressJson,
-  loadThemePreference,
-  saveThemePreference,
+  loadThemeSettings,
+  saveThemeSettings,
+  ThemeSettings,
   STATUS_CONFIG,
 } from './utils/storage';
 import { PomodoroTimer } from './components/PomodoroTimer';
 import { SearchModal, SearchResultItem } from './components/SearchModal';
+import { SettingsModal } from './components/SettingsModal';
 import { DashboardView } from './components/DashboardView';
 import { StudyPlanView } from './components/StudyPlanView';
 import { TopicDetailView } from './components/TopicDetailView';
@@ -41,8 +44,8 @@ export const App: React.FC = () => {
   const [progress, setProgress] = useState<UserProgressState>(() =>
     loadProgressState()
   );
-  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    loadThemePreference()
+  const [themeSettings, setThemeSettings] = useState<ThemeSettings>(() =>
+    loadThemeSettings()
   );
   const [viewMode, setViewMode] = useState<MainViewMode>('dashboard');
   const [activeSubjectId, setActiveSubjectId] = useState<string>(
@@ -55,6 +58,7 @@ export const App: React.FC = () => {
     'sheet' | 'flashcards' | 'quiz'
   >('sheet');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -70,16 +74,32 @@ export const App: React.FC = () => {
     saveProgressState(progress);
   }, [progress]);
 
-  // Apply Dark/Light theme class to <html>
+  // Apply Dark/Light theme class & custom accent/surface attributes to <html>
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const applyMode = () => {
+      const isDark =
+        themeSettings.mode === 'dark' ||
+        (themeSettings.mode === 'system' && mediaQuery.matches);
+      if (isDark) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+    };
+
+    applyMode();
+    root.setAttribute('data-accent', themeSettings.accent);
+    root.setAttribute('data-surface', themeSettings.surface);
+    saveThemeSettings(themeSettings);
+
+    if (themeSettings.mode === 'system') {
+      mediaQuery.addEventListener('change', applyMode);
+      return () => mediaQuery.removeEventListener('change', applyMode);
     }
-    saveThemePreference(theme);
-  }, [theme]);
+  }, [themeSettings]);
 
   // Global Ctrl+K / Cmd+K shortcut
   useEffect(() => {
@@ -365,7 +385,7 @@ export const App: React.FC = () => {
           )}
         </div>
 
-        {/* Sidebar Footer: Backup Export / Import */}
+        {/* Sidebar Footer: Settings & Backup Export / Import */}
         <div className="p-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2 bg-zinc-50/50 dark:bg-zinc-900/50">
           {importFeedback && (
             <div className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium px-1">
@@ -373,6 +393,17 @@ export const App: React.FC = () => {
               {importFeedback}
             </div>
           )}
+          <button
+            onClick={() => {
+              setIsSettingsOpen(true);
+              setIsMobileSidebarOpen(false);
+            }}
+            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 transition-colors"
+            title="Einstellungen & App-Theme anpassen"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            Einstellungen & Theme
+          </button>
           <div className="grid grid-cols-2 gap-1.5">
             <button
               onClick={() => exportProgressAsJson(progress)}
@@ -447,23 +478,35 @@ export const App: React.FC = () => {
             {/* Pomodoro Timer */}
             <PomodoroTimer />
 
-            {/* Dark / Light Mode Toggle */}
+            {/* Dark / Light Mode Quick Toggle */}
             <button
               onClick={() =>
-                setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
+                setThemeSettings((prev) => ({
+                  ...prev,
+                  mode: prev.mode === 'dark' ? 'light' : 'dark',
+                }))
               }
               className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
               title={
-                theme === 'dark'
+                themeSettings.mode === 'dark'
                   ? 'In den Light Mode wechseln'
                   : 'In den Dark Mode wechseln'
               }
             >
-              {theme === 'dark' ? (
+              {themeSettings.mode === 'dark' ? (
                 <Sun className="w-4 h-4" />
               ) : (
                 <Moon className="w-4 h-4" />
               )}
+            </button>
+
+            {/* Settings & Theme Modal Trigger */}
+            <button
+              onClick={() => setIsSettingsOpen(true)}
+              className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+              title="Einstellungen & Theme anpassen"
+            >
+              <Settings className="w-4 h-4" />
             </button>
           </div>
         </header>
@@ -538,6 +581,16 @@ export const App: React.FC = () => {
         onClose={() => setIsSearchOpen(false)}
         subjects={subjects}
         onSelectResult={handleSearchResultSelect}
+      />
+
+      {/* Settings & Theme Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        themeSettings={themeSettings}
+        onUpdateThemeSettings={setThemeSettings}
+        onExportBackup={() => exportProgressAsJson(progress)}
+        onTriggerImport={() => fileInputRef.current?.click()}
       />
     </div>
   );
