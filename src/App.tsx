@@ -14,6 +14,7 @@ import {
   FolderGit2,
   CheckCircle2,
   Settings,
+  ImagePlus,
 } from 'lucide-react';
 import { subjects } from './content';
 import {
@@ -29,6 +30,9 @@ import {
   loadThemeSettings,
   saveThemeSettings,
   ThemeSettings,
+  loadCustomLogo,
+  saveCustomLogo,
+  processLogoImageFile,
   STATUS_CONFIG,
 } from './utils/storage';
 import { PomodoroTimer } from './components/PomodoroTimer';
@@ -61,7 +65,11 @@ export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
+  const [customLogo, setCustomLogo] = useState<string | null>(() =>
+    loadCustomLogo()
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   const activeSubject =
     subjects.find((s) => s.id === activeSubjectId) || subjects[0];
@@ -225,6 +233,26 @@ export const App: React.FC = () => {
     e.target.value = '';
   };
 
+  const handleLogoFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await processLogoImageFile(file);
+      setCustomLogo(dataUrl);
+      saveCustomLogo(dataUrl);
+    } catch {
+      alert('Bilddatei konnte nicht geladen werden.');
+    }
+    e.target.value = '';
+  };
+
+  const handleResetLogo = () => {
+    setCustomLogo(null);
+    saveCustomLogo(null);
+  };
+
   const currentTopicIdx = activeSubject.topics.findIndex(
     (t) => t.id === activeTopic?.id
   );
@@ -237,6 +265,15 @@ export const App: React.FC = () => {
         type="file"
         accept="application/json"
         onChange={handleImportJson}
+        className="hidden"
+      />
+
+      {/* Hidden File Input for Custom Logo / Avatar Image */}
+      <input
+        ref={logoInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleLogoFileChange}
         className="hidden"
       />
 
@@ -258,25 +295,43 @@ export const App: React.FC = () => {
       >
         {/* Brand Header */}
         <div className="px-4 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-          <button
-            onClick={() => {
-              setViewMode('dashboard');
-              setIsMobileSidebarOpen(false);
-            }}
-            className="flex items-center gap-2.5 text-left"
-          >
-            <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-4 h-4" />
-            </div>
-            <div>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => logoInputRef.current?.click()}
+              className="group relative w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm overflow-hidden shrink-0 ring-1 ring-black/5 dark:ring-white/10 hover:ring-2 hover:ring-indigo-500 transition-all"
+              title="Klicken, um eigenes Logo / Profilbild hochzuladen"
+            >
+              {customLogo ? (
+                <img
+                  src={customLogo}
+                  alt="App Logo"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <GraduationCap className="w-4 h-4" />
+              )}
+              <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <ImagePlus className="w-3.5 h-3.5 text-white" />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode('dashboard');
+                setIsMobileSidebarOpen(false);
+              }}
+              className="text-left"
+            >
               <div className="text-sm font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
                 Uni Exam Hub
               </div>
               <div className="text-[11px] text-zinc-500">
                 THI · Multi-Exam System
               </div>
-            </div>
-          </button>
+            </button>
+          </div>
 
           <button
             onClick={() => setIsMobileSidebarOpen(false)}
@@ -508,6 +563,27 @@ export const App: React.FC = () => {
             >
               <Settings className="w-4 h-4" />
             </button>
+
+            {/* Quick Custom Logo / Profile Avatar Trigger (Top Right) */}
+            <button
+              type="button"
+              onClick={() => logoInputRef.current?.click()}
+              className="group relative w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm overflow-hidden shrink-0 border border-indigo-500/30 hover:ring-2 hover:ring-indigo-500 transition-all"
+              title="Profilbild / App-Logo direkt ändern (Bilddatei auswählen)"
+            >
+              {customLogo ? (
+                <img
+                  src={customLogo}
+                  alt="Profilbild / Logo"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <GraduationCap className="w-4 h-4" />
+              )}
+              <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <ImagePlus className="w-3.5 h-3.5 text-white" />
+              </div>
+            </button>
           </div>
         </header>
 
@@ -589,6 +665,9 @@ export const App: React.FC = () => {
         onClose={() => setIsSettingsOpen(false)}
         themeSettings={themeSettings}
         onUpdateThemeSettings={setThemeSettings}
+        customLogo={customLogo}
+        onTriggerLogoUpload={() => logoInputRef.current?.click()}
+        onResetLogo={handleResetLogo}
         onExportBackup={() => exportProgressAsJson(progress)}
         onTriggerImport={() => fileInputRef.current?.click()}
       />

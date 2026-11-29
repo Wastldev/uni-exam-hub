@@ -4,6 +4,7 @@ import { subjects } from '../content';
 const STORAGE_KEY = 'uni_exam_hub_progress_v1';
 const THEME_KEY = 'uni_exam_hub_theme_v1';
 const THEME_SETTINGS_KEY = 'uni_exam_hub_theme_settings_v1';
+const CUSTOM_LOGO_KEY = 'uni_exam_hub_custom_logo_v1';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type ThemeAccent = 'indigo' | 'emerald' | 'sky' | 'rose' | 'amber' | 'violet';
@@ -226,6 +227,56 @@ export function loadThemePreference(): 'dark' | 'light' {
 export function saveThemePreference(theme: 'dark' | 'light'): void {
   const current = loadThemeSettings();
   saveThemeSettings({ ...current, mode: theme });
+}
+
+export function loadCustomLogo(): string | null {
+  try {
+    return localStorage.getItem(CUSTOM_LOGO_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveCustomLogo(dataUrl: string | null): void {
+  try {
+    if (dataUrl) {
+      localStorage.setItem(CUSTOM_LOGO_KEY, dataUrl);
+    } else {
+      localStorage.removeItem(CUSTOM_LOGO_KEY);
+    }
+  } catch (err) {
+    console.error('Fehler beim Speichern des Logos:', err);
+  }
+}
+
+export function processLogoImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Datei konnte nicht gelesen werden'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Ungültige Bilddatei'));
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        // Center-crop square (cover)
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/png', 0.92));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 export const STATUS_CONFIG: Record<

@@ -11,6 +11,9 @@ import {
   Upload,
   RotateCcw,
   Layers,
+  ImagePlus,
+  Trash2,
+  GraduationCap,
 } from 'lucide-react';
 import {
   ThemeSettings,
@@ -25,6 +28,9 @@ interface SettingsModalProps {
   onClose: () => void;
   themeSettings: ThemeSettings;
   onUpdateThemeSettings: (settings: ThemeSettings) => void;
+  customLogo: string | null;
+  onTriggerLogoUpload: () => void;
+  onResetLogo: () => void;
   onExportBackup: () => void;
   onTriggerImport: () => void;
 }
@@ -92,6 +98,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
   themeSettings,
   onUpdateThemeSettings,
+  customLogo,
+  onTriggerLogoUpload,
+  onResetLogo,
   onExportBackup,
   onTriggerImport,
 }) => {
@@ -160,6 +169,57 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-7">
+          {/* 0. Eigenes Logo / Profilbild */}
+          <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <button
+                onClick={onTriggerLogoUpload}
+                className="group relative w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm overflow-hidden shrink-0 border-2 border-indigo-500/30 hover:border-indigo-400 transition-all"
+                title="Klicken, um Bilddatei auszuwählen"
+              >
+                {customLogo ? (
+                  <img
+                    src={customLogo}
+                    alt="Custom App Logo"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <GraduationCap className="w-6 h-6" />
+                )}
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <ImagePlus className="w-4 h-4 text-white" />
+                </div>
+              </button>
+              <div>
+                <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                  Eigenes App-Logo / Profilbild
+                </div>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Wird oben links als Logo und oben rechts in der Leiste angezeigt. Du kannst auch jederzeit direkt auf das Bild klicken.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={onTriggerLogoUpload}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+              >
+                <ImagePlus className="w-3.5 h-3.5" />
+                Bild wählen
+              </button>
+              {customLogo && (
+                <button
+                  onClick={onResetLogo}
+                  className="p-1.5 rounded-xl text-xs font-medium bg-zinc-200/70 dark:bg-zinc-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-zinc-600 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors"
+                  title="Standard-Icon wiederherstellen"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* 1. Theme Presets */}
           <div>
             <div className="flex items-center justify-between mb-3">
