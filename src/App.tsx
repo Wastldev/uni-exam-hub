@@ -15,22 +15,30 @@ import {
   CheckCircle2,
   Settings,
   Users,
+  Flame,
+  Trophy,
+  Volume2,
+  VolumeX,
+  Milestone,
 } from 'lucide-react';
 import { subjects } from './content';
 import { STATUS_CONFIG } from './utils/storage';
 import { useProfile } from './context/ProfileContext';
+import { calculateLevel } from './utils/gamification';
 import { PomodoroTimer } from './components/PomodoroTimer';
 import { SearchModal, SearchResultItem } from './components/SearchModal';
 import { SettingsModal } from './components/SettingsModal';
 import { DashboardView } from './components/DashboardView';
 import { StudyPlanView } from './components/StudyPlanView';
 import { TopicDetailView } from './components/TopicDetailView';
+import { SkillTreePathView } from './components/SkillTreePathView';
+import { BadgesModal } from './components/BadgesModal';
 import { ProfileAvatar } from './components/ProfileAvatar';
 import { ProfileMenu } from './components/ProfileMenu';
 import { ProfileSelectionScreen } from './components/ProfileSelectionScreen';
 import { ProfileEditModal } from './components/ProfileEditModal';
 
-type MainViewMode = 'dashboard' | 'plan' | 'topic';
+type MainViewMode = 'dashboard' | 'plan' | 'path' | 'topic';
 
 export const App: React.FC = () => {
   const {
@@ -65,9 +73,14 @@ export const App: React.FC = () => {
   >('sheet');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isBadgesOpen, setIsBadgesOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
   const legacyBackupInputRef = useRef<HTMLInputElement>(null);
+
+  const {
+    toggleSound,
+  } = useProfile();
 
   // Sync active subject / topic when profile switches
   useEffect(() => {
@@ -304,6 +317,26 @@ export const App: React.FC = () => {
 
           <button
             onClick={() => {
+              setViewMode('path');
+              setIsMobileSidebarOpen(false);
+            }}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              viewMode === 'path'
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm'
+                : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <Milestone className="w-4 h-4 text-emerald-400" />
+              <span>Duolingo-Lernpfad</span>
+            </div>
+            <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+              Neu
+            </span>
+          </button>
+
+          <button
+            onClick={() => {
               setViewMode('plan');
               setIsMobileSidebarOpen(false);
             }}
@@ -442,6 +475,39 @@ export const App: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
+            {/* Gamification Stats: Streak & Level */}
+            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs">
+              <Flame className="w-4 h-4 text-amber-500 animate-pulse" />
+              <span className="font-bold text-amber-600 dark:text-amber-400">
+                {progress.streak || 1}
+              </span>
+            </div>
+
+            <button
+              onClick={() => setIsBadgesOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 text-xs text-indigo-600 dark:text-indigo-400 font-bold transition"
+              title="Trophäen & XP ansehen"
+            >
+              <Trophy className="w-3.5 h-3.5 text-indigo-500" />
+              <span>{progress.xp || 0} XP</span>
+              <span className="hidden md:inline text-[10px] opacity-80">
+                ({calculateLevel(progress.xp || 0).title})
+              </span>
+            </button>
+
+            {/* Sound Mute/Unmute */}
+            <button
+              onClick={toggleSound}
+              className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+              title={progress.soundEnabled !== false ? 'Sound stummschalten' : 'Sound aktivieren'}
+            >
+              {progress.soundEnabled !== false ? (
+                <Volume2 className="w-4 h-4 text-emerald-500" />
+              ) : (
+                <VolumeX className="w-4 h-4 text-zinc-400" />
+              )}
+            </button>
+
             {/* Global Search Trigger (Ctrl + K) */}
             <button
               onClick={() => setIsSearchOpen(true)}
@@ -509,6 +575,13 @@ export const App: React.FC = () => {
               onUpdateExamDate={updateExamDate}
               onUpdateBufferDays={updateBufferDays}
               onUpdateTopicStatus={updateTopicStatus}
+            />
+          )}
+
+          {viewMode === 'path' && (
+            <SkillTreePathView
+              subject={activeSubject}
+              onSelectTopic={(topicId) => handleOpenTopic(topicId, 'sheet')}
             />
           )}
 
@@ -589,6 +662,12 @@ export const App: React.FC = () => {
         }}
         onExportBackup={() => exportActiveProfile()}
         onTriggerImport={() => legacyBackupInputRef.current?.click()}
+      />
+
+      {/* Badges & Achievements Modal */}
+      <BadgesModal
+        isOpen={isBadgesOpen}
+        onClose={() => setIsBadgesOpen(false)}
       />
     </div>
   );

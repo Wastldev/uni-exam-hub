@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import { UserProfile, ProfileData } from '../types/profile';
 import { UserProgressState, TopicStatus, FlashcardRating } from '../content/types';
 import { ThemeSettings } from '../utils/storage';
+import { soundManager } from '../utils/sound';
+import { triggerConfetti, triggerSuperConfetti, calculateLevel } from '../utils/gamification';
 import {
   loadProfilesList,
   saveProfilesList,
@@ -51,6 +53,14 @@ interface ProfileContextType {
   exportActiveProfile: () => void;
   importProfileJson: (jsonString: string, targetProfileId?: string) => { success: boolean; message: string };
   getProfileProgressPercent: (profileId: string) => number;
+
+  // Gamification Actions
+  addXp: (amount: number, reason?: string) => void;
+  unlockBadge: (badgeId: string) => void;
+  toggleSound: () => void;
+  recordLearningAction: () => void;
+  markSectionCompleted: (sectionId: string) => void;
+  solveQuickCheck: (checkId: string) => void;
 }
 
 const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
@@ -195,43 +205,202 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
   }, []);
 
-  const updateTopicStatus = useCallback((topicId: string, status: TopicStatus) => {
-    updateProgress((prev) => ({
-      ...prev,
-      topicStatus: { ...prev.topicStatus, [topicId]: status },
-    }));
+  const unlockBadge = useCallback((badgeId: string) => {
+    updateProgress((prev) => {
+      const currentBadges = prev.unlockedBadges || [];
+      if (currentBadges.includes(badgeId)) return prev;
+      triggerSuperConfetti();
+      soundManager.playFanfare();
+      return {
+        ...prev,
+        unlockedBadges: [...currentBadges, badgeId],
+      };
+    });
   }, [updateProgress]);
+
+  const addXp = useCallback((amount: number) => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const hour = new Date().getHours();
+
+    updateProgress((prev) => {
+      const oldXp = prev.xp || 0;
+      const newXp = oldXp + amount;
+      const oldLevel = calculateLevel(oldXp);
+      const newLevel = calculateLevel(newXp);
+
+      // Streak check
+      let streak = prev.streak || 1;
+      const lastActive = prev.lastActiveDate || '';
+      if (lastActive && lastActive !== todayStr) {
+        const lastDate = new Date(lastActive);
+        const currDate = new Date(todayStr);
+        const diffDays = Math.round((currDate.getTime() - lastDate.getTime()) / (1000 * 3600 * 24));
+        if (diffDays === 1) {
+          streak += 1;
+        } else if (diffDays > 1) {
+          streak = 1;
+        }
+      }
+
+      // Daily XP calculation
+      const dailyXp = (prev.dailyXpDate === todayStr ? (prev.dailyXpToday || 0) : 0) + amount;
+      const dailyGoal = prev.dailyGoalXp || 100;
+
+      // Badges
+      const badges = new Set(prev.unlockedBadges || []);
+      badges.add('first_action');
+
+      if (streak >= 3) badges.add('streak_3');
+      if (streak >= 7) badges.add('streak_7');
+      if (dailyXp >= dailyGoal) badges.add('daily_goal_1');
+      if (newXp >= 500) badges.add('xp_500');
+      if (newXp >= 2000) badges.add('xp_2000');
+      if (hour >= 23 || hour < 4) badges.add('night_owl');
+
+      if (newLevel.level > oldLevel.level) {
+        triggerSuperConfetti();
+        soundManager.playFanfare();
+      } else {
+        soundManager.playSuccess();
+      }
+
+      return {
+        ...prev,
+        xp: newXp,
+        streak,
+        lastActiveDate: todayStr,
+        dailyXpToday: dailyXp,
+        dailyXpDate: todayStr,
+        unlockedBadges: Array.from(badges),
+      };
+    });
+  }, [updateProgress]);
+
+  const recordLearningAction = useCallback(() => {
+    addXp(10);
+  }, [addXp]);
+
+  const toggleSound = useCallback(() => {
+    updateProgress((prev) => {
+      const nextSound = !(typeof prev.soundEnabled === 'boolean' ? prev.soundEnabled : true);
+      soundManager.setEnabled(nextSound);
+      return {
+        ...prev,
+        soundEnabled: nextSound,
+      };
+    });
+  }, [updateProgress]);
+
+  // Keep soundManager synced
+  useEffect(() => {
+    if (typeof currentData.progress.soundEnabled === 'boolean') {
+      soundManager.setEnabled(currentData.progress.soundEnabled);
+    }
+  }, [currentData.progress.soundEnabled]);
+
+  const markSectionCompleted = useCallback((sectionId: string) => {
+    updateProgress((prev) => {
+      const completed = prev.completedSectionIds || [];
+      if (completed.includes(sectionId)) return prev;
+      addXp(10);
+      return {
+        ...prev,
+        completedSectionIds: [...completed, sectionId],
+      };
+    });
+  }, [updateProgress, addXp]);
+
+  const solveQuickCheck = useCallback((checkId: string) => {
+    updateProgress((prev) => {
+      const solved = prev.solvedQuickCheckIds || [];
+      if (solved.includes(checkId)) return prev;
+      addXp(15);
+      triggerConfetti();
+      return {
+        ...prev,
+        solvedQuickCheckIds: [...solved, checkId],
+      };
+    });
+  }, [updateProgress, addXp]);
+
+  const updateTopicStatus = useCallback((topicId: string, status: TopicStatus) => {
+    updateProgress((prev) => {
+      if (status === 'learned' && prev.topicStatus[topicId] !== 'learned') {
+        addXp(100);
+        triggerSuperConfetti();
+        const badges = new Set(prev.unlockedBadges || []);
+        badges.add('first_topic_complete');
+        return {
+          ...prev,
+          topicStatus: { ...prev.topicStatus, [topicId]: status },
+          unlockedBadges: Array.from(badges),
+        };
+      }
+      return {
+        ...prev,
+        topicStatus: { ...prev.topicStatus, [topicId]: status },
+      };
+    });
+  }, [updateProgress, addXp]);
 
   const updateFlashcardRating = useCallback((cardId: string, rating: FlashcardRating) => {
-    updateProgress((prev) => ({
-      ...prev,
-      flashcardRatings: { ...prev.flashcardRatings, [cardId]: rating },
-    }));
-  }, [updateProgress]);
+    updateProgress((prev) => {
+      addXp(rating === 'easy' ? 10 : 5);
+      return {
+        ...prev,
+        flashcardRatings: { ...prev.flashcardRatings, [cardId]: rating },
+      };
+    });
+  }, [updateProgress, addXp]);
 
   const updateQuizScore = useCallback((topicId: string, score: number, total: number) => {
-    updateProgress((prev) => ({
-      ...prev,
-      quizScores: {
-        ...prev.quizScores,
-        [topicId]: {
-          score,
-          total,
-          lastAttempt: new Date().toISOString(),
+    updateProgress((prev) => {
+      const earnedXp = Math.round((score / total) * 50) + 10;
+      addXp(earnedXp);
+      const badges = new Set(prev.unlockedBadges || []);
+      if (score === total && total >= 3) {
+        badges.add('perfect_quiz');
+      }
+      return {
+        ...prev,
+        quizScores: {
+          ...prev.quizScores,
+          [topicId]: {
+            score,
+            total,
+            lastAttempt: new Date().toISOString(),
+          },
         },
-      },
-    }));
-  }, [updateProgress]);
+        unlockedBadges: Array.from(badges),
+      };
+    });
+  }, [updateProgress, addXp]);
 
   const updateMathProblemRating = useCallback((problemId: string, rating: import('../content/types').MathProblemSelfRating) => {
-    updateProgress((prev) => ({
-      ...prev,
-      mathProblemRatings: {
-        ...(prev.mathProblemRatings || {}),
-        [problemId]: rating,
-      },
-    }));
-  }, [updateProgress]);
+    updateProgress((prev) => {
+      if (rating === 'mastered') {
+        addXp(20);
+        const badges = new Set(prev.unlockedBadges || []);
+        badges.add('math_master');
+        return {
+          ...prev,
+          mathProblemRatings: {
+            ...(prev.mathProblemRatings || {}),
+            [problemId]: rating,
+          },
+          unlockedBadges: Array.from(badges),
+        };
+      }
+      addXp(5);
+      return {
+        ...prev,
+        mathProblemRatings: {
+          ...(prev.mathProblemRatings || {}),
+          [problemId]: rating,
+        },
+      };
+    });
+  }, [updateProgress, addXp]);
 
   const updateTopicNote = useCallback((topicId: string, note: string) => {
     updateProgress((prev) => ({
@@ -321,6 +490,12 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         exportActiveProfile,
         importProfileJson,
         getProfileProgressPercent,
+        addXp,
+        unlockBadge,
+        toggleSound,
+        recordLearningAction,
+        markSectionCompleted,
+        solveQuickCheck,
       }}
     >
       {children}

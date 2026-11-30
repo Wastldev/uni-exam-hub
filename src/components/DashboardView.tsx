@@ -11,9 +11,15 @@ import {
   Sparkles,
   FileText,
   Terminal,
+  Flame,
+  Trophy,
+  Award,
+  Zap,
 } from 'lucide-react';
 import { Subject, Topic, TopicStatus, UserProgressState } from '../content/types';
 import { STATUS_CONFIG } from '../utils/storage';
+import { calculateLevel } from '../utils/gamification';
+import { useProfile } from '../context/ProfileContext';
 
 interface DashboardViewProps {
   subjects: Subject[];
@@ -58,6 +64,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     review: 0,
   };
 
+  const { activeProfile } = useProfile();
+  const xp = progress.xp || 0;
+  const levelInfo = calculateLevel(xp);
+  const streak = progress.streak || 1;
+  const dailyXp = progress.dailyXpToday || 0;
+  const dailyGoal = progress.dailyGoalXp || 100;
+  const goalPercent = Math.min(100, Math.round((dailyXp / dailyGoal) * 100));
+
   for (const t of topics) {
     const st = progress.topicStatus[t.id] || 'open';
     statusCounts[st]++;
@@ -88,6 +102,77 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="space-y-8">
+      {/* Gamification Welcome & Motivation Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900/60 via-purple-900/40 to-zinc-900 border border-indigo-500/30 p-6 sm:p-7 shadow-lg">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold">
+              <Sparkles className="w-3.5 h-3.5" />
+              Level {levelInfo.level} · {levelInfo.title}
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-100 tracking-tight">
+              Hey {activeProfile?.name || 'Student'}, bereit für die 1,0? 🔥
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-300 max-w-lg">
+              Schließe heute Lerneinheiten ab, meistere Quizze ohne Fehler und erreiche dein Tagesziel!
+            </p>
+          </div>
+
+          <div className="flex items-center gap-4">
+            {/* Daily Goal Ring */}
+            <div className="flex items-center gap-3 bg-zinc-900/80 border border-zinc-800/80 p-3.5 rounded-2xl">
+              <div className="relative w-14 h-14 flex items-center justify-center">
+                <svg className="w-14 h-14 transform -rotate-90">
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r="22"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    fill="transparent"
+                    className="text-zinc-800"
+                  />
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r="22"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    fill="transparent"
+                    strokeDasharray={2 * Math.PI * 22}
+                    strokeDashoffset={2 * Math.PI * 22 * (1 - goalPercent / 100)}
+                    strokeLinecap="round"
+                    className="text-emerald-500 transition-all duration-700"
+                  />
+                </svg>
+                <span className="absolute text-xs font-black text-zinc-100">
+                  {goalPercent}%
+                </span>
+              </div>
+              <div>
+                <div className="text-xs text-zinc-400 font-medium">Tagesziel</div>
+                <div className="text-sm font-bold text-zinc-100">
+                  {dailyXp} / {dailyGoal} XP
+                </div>
+              </div>
+            </div>
+
+            {/* Streak */}
+            <div className="flex items-center gap-3 bg-zinc-900/80 border border-zinc-800/80 p-3.5 rounded-2xl">
+              <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
+                <Flame className="w-6 h-6 animate-pulse" />
+              </div>
+              <div>
+                <div className="text-xs text-zinc-400 font-medium">Streak</div>
+                <div className="text-sm font-bold text-amber-500">
+                  {streak} Tage 🔥
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Multi-Exam Subject Cards */}
       <div>
         <div className="flex items-center justify-between mb-3">

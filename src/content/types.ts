@@ -8,10 +8,26 @@ export interface CodeBlock {
   code: string;
 }
 
+export interface QuickCheck {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface DeepDiveBox {
+  id: string;
+  title: string;
+  badge?: 'Beweis' | 'Deep-Dive' | 'Exkurs' | 'Hintergrund';
+  content: string; // Markdown + LaTeX
+}
+
 export interface StudySection {
   id: string;
   title: string;
-  badge?: 'Definition' | 'Kernaussage' | 'Beispiel' | 'Klausurfalle' | 'Merksatz' | 'Algorithmus' | 'Übung' | 'Kochrezept';
+  badge?: 'Definition' | 'Kernaussage' | 'Beispiel' | 'Klausurfalle' | 'Merksatz' | 'Algorithmus' | 'Übung' | 'Kochrezept' | 'Bonusfrage';
+  intuitiveIntro?: string; // "Worum geht's eigentlich?" - Alltagsanalogie
   content: string; // Supports Markdown + inline LaTeX ($...$) and block LaTeX ($$...$$)
   formula?: string; // Highlighted standalone block LaTeX formula
   codeBlocks?: CodeBlock[];
@@ -19,6 +35,10 @@ export interface StudySection {
     headers: string[];
     rows: string[][];
   };
+  deepDives?: DeepDiveBox[];
+  examTraps?: string[]; // "Achtung Klausurfalle!"
+  bonusTips?: string[]; // "1,0-Bonusfrage / Kniff"
+  quickCheck?: QuickCheck;
   keyTakeaway?: string;
 }
 
@@ -104,6 +124,17 @@ export interface UserProgressState {
   topicNotes: Record<string, string>; // topicId -> personal notes / questions for prof
   lastActiveSubjectId?: string;
   lastActiveTopicId?: string;
+  // Gamification fields
+  xp?: number;
+  streak?: number;
+  lastActiveDate?: string; // YYYY-MM-DD
+  dailyGoalXp?: number;
+  dailyXpToday?: number;
+  dailyXpDate?: string; // YYYY-MM-DD to reset dailyXpToday
+  unlockedBadges?: string[];
+  soundEnabled?: boolean;
+  completedSectionIds?: string[];
+  solvedQuickCheckIds?: string[];
 }
 
 export type Subject = ExamSubject;

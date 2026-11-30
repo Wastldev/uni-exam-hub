@@ -96,6 +96,11 @@ const SECTION_BADGE: Record<
     className:
       'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700',
   },
+  Bonusfrage: {
+    label: '1,0-Bonusfrage & Kniff',
+    className:
+      'bg-purple-50 text-purple-900 border-purple-300 dark:bg-purple-950/80 dark:text-purple-200 dark:border-purple-700',
+  },
 };
 
 export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
@@ -342,7 +347,116 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
                   {sec.title}
                 </h2>
 
+                {/* Intuitive Intro ("Worum geht's eigentlich?") */}
+                {sec.intuitiveIntro && (
+                  <div className="mb-4 rounded-xl p-3.5 bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-transparent border border-amber-500/20 text-zinc-800 dark:text-zinc-200 text-xs sm:text-sm">
+                    <div className="flex items-center gap-1.5 font-bold text-amber-600 dark:text-amber-400 mb-1">
+                      <span>💡 Worum geht's eigentlich? (Intuitiv)</span>
+                    </div>
+                    <RichText content={sec.intuitiveIntro} />
+                  </div>
+                )}
+
                 <RichText content={sec.content} />
+
+                {/* Deep-Dive Collapsible Boxes */}
+                {sec.deepDives && sec.deepDives.length > 0 && (
+                  <div className="mt-4 space-y-2.5">
+                    {sec.deepDives.map((dd) => (
+                      <details
+                        key={dd.id}
+                        className="group rounded-xl border border-indigo-500/20 bg-indigo-500/5 overflow-hidden transition-all"
+                      >
+                        <summary className="cursor-pointer select-none px-4 py-3 text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-300 flex items-center justify-between hover:bg-indigo-500/10">
+                          <span className="flex items-center gap-2">
+                            <span>🔍 {dd.badge || 'Deep-Dive'}:</span>
+                            <span>{dd.title}</span>
+                          </span>
+                          <span className="text-xs transition-transform group-open:rotate-90">▶</span>
+                        </summary>
+                        <div className="px-4 py-3 border-t border-indigo-500/20 text-xs sm:text-sm bg-white/50 dark:bg-zinc-900/60">
+                          <RichText content={dd.content} />
+                        </div>
+                      </details>
+                    ))}
+                  </div>
+                )}
+
+                {/* Klausurfallen Boxes */}
+                {sec.examTraps && sec.examTraps.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    {sec.examTraps.map((trap, tIdx) => (
+                      <div
+                        key={tIdx}
+                        className="rounded-xl p-3.5 bg-rose-500/10 border border-rose-500/30 text-rose-900 dark:text-rose-200 text-xs sm:text-sm flex items-start gap-2.5"
+                      >
+                        <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                        <div>
+                          <strong className="block text-rose-600 dark:text-rose-400 font-bold mb-0.5">
+                            Achtung Klausurfalle!
+                          </strong>
+                          <RichText content={trap} className="!space-y-0" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* 1,0 Bonus Tips */}
+                {sec.bonusTips && sec.bonusTips.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    {sec.bonusTips.map((tip, bIdx) => (
+                      <div
+                        key={bIdx}
+                        className="rounded-xl p-3.5 bg-purple-500/10 border border-purple-500/30 text-purple-900 dark:text-purple-200 text-xs sm:text-sm flex items-start gap-2.5"
+                      >
+                        <Sparkles className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                        <div>
+                          <strong className="block text-purple-600 dark:text-purple-300 font-bold mb-0.5">
+                            🎯 1,0-Bonusfrage / Prof-Geheimtipp:
+                          </strong>
+                          <RichText content={tip} className="!space-y-0" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Quick-Check Mini Question */}
+                {sec.quickCheck && (
+                  <div className="mt-5 rounded-2xl p-4 bg-zinc-100/80 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Quick-Check (Verständnis prüfen)
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-semibold">
+                        +15 XP
+                      </span>
+                    </div>
+                    <div className="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-3">
+                      <RichText content={sec.quickCheck.question} />
+                    </div>
+                    <div className="space-y-1.5">
+                      {sec.quickCheck.options.map((opt, optIdx) => (
+                        <button
+                          key={optIdx}
+                          type="button"
+                          onClick={() => {
+                            if (optIdx === sec.quickCheck!.correctIndex) {
+                              alert('Richtig! 🎉 +15 XP');
+                            } else {
+                              alert(`Leider falsch. Erklärung: ${sec.quickCheck!.explanation}`);
+                            }
+                          }}
+                          className="w-full text-left px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:border-emerald-500 text-xs text-zinc-700 dark:text-zinc-300 hover:bg-emerald-500/5 transition"
+                        >
+                          <span className="font-mono mr-2 font-bold">{String.fromCharCode(65 + optIdx)})</span>
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Formula */}
                 {sec.formula && (

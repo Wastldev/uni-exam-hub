@@ -15,8 +15,37 @@ export const topic01Grundlagen: ExamTopic = {
       id: 'k1-sec1',
       title: 'Zahlenmengen & Rechengesetze',
       badge: 'Definition',
+      intuitiveIntro:
+        'Reelle Zahlen füllen die Zahlengerade lückenlos aus: Von den Zählzahlen beim Bäcker über Brüche bis hin zu unendlichen, nicht-periodischen Zahlen wie Pi und Wurzel 2.',
       content:
         'Die Menge der reellen Zahlen $\\mathbb{R}$ umfasst alle Dezimalbrüche.\n\nEs gilt die Inklusionskette:\n$$\\mathbb{N} \\subset \\mathbb{N}_0 \\subset \\mathbb{Z} \\subset \\mathbb{Q} \\subset \\mathbb{R}$$\n- $\\mathbb{N} = \\{1, 2, 3, \\dots\\}$\n- $\\mathbb{N}_0 = \\{0, 1, 2, 3, \\dots\\}$\n- $\\mathbb{Q} = \\{\\frac{p}{q} \\mid p \\in \\mathbb{Z}, q \\in \\mathbb{N}\\}$ (rationale Zahlen / periodische oder abbrechende Dezimalbrüche)\n- $\\mathbb{R} \\setminus \\mathbb{Q}$ sind die irrationalen Zahlen (z. B. $\\sqrt{2}, \\pi, e$).',
+      deepDives: [
+        {
+          id: 'dd-k1-vollstaendigkeit',
+          title: 'Das Vollständigkeitsaxiom von R (Dedekindsche Schnitte / Cauchy-Folgen)',
+          badge: 'Beweis',
+          content:
+            'Der entscheidende Unterschied zwischen $\\mathbb{Q}$ und $\\mathbb{R}$ ist die **Vollständigkeit**: Jede nach oben beschränkte Teilmenge von $\\mathbb{R}$ besitzt ein Supremum in $\\mathbb{R}$. In $\\mathbb{Q}$ gilt dies nicht: Die Menge $\\{x \\in \\mathbb{Q} \\mid x^2 < 2\\}$ ist nach oben beschränkt, ihr Supremum $\\sqrt{2}$ liegt jedoch nicht in $\\mathbb{Q}$.'
+        }
+      ],
+      examTraps: [
+        'Klausurfalle: 0 gehört nach DIN 5473 **nicht** zu den natürlichen Zahlen $\\mathbb{N}$. Achte peinlich genau darauf, ob der Index bei $k \\in \\mathbb{N}$ oder $k \\in \\mathbb{N}_0$ startet!'
+      ],
+      bonusTips: [
+        '1,0-Frage: Warum ist $\\sqrt{2}$ irrational? (Beweis durch Widerspruch via Teilbarkeit durch 2 / gerade Quadratzahlen).'
+      ],
+      quickCheck: {
+        id: 'qc-k1-sec1',
+        question: 'Welche der folgenden Aussagen über die Zahlenmengen ist formal korrekt?',
+        options: [
+          'Jede reelle Zahl lässt sich als Bruch zweier ganzer Zahlen darstellen.',
+          'Die Menge der rationalen Zahlen Q ist vollständig lückenlos.',
+          'Das Supremum einer nach oben beschränkten Menge aus Q muss nicht in Q liegen.',
+          '0 ist das kleinste Element der Menge N.'
+        ],
+        correctIndex: 2,
+        explanation: 'Q hat „Lücken“ (wie Wurzel 2). Erst R schließt diese durch das Vollständigkeitsaxiom.'
+      },
       keyTakeaway: 'In $\\mathbb{R}$ gelten Kommutativ-, Assoziativ- und Distributivgesetze für Addition und Multiplikation.',
     },
     {

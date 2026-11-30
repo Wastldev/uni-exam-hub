@@ -15,6 +15,8 @@ export const topic01Algorithmen: ExamTopic = {
       id: 'inf-01-s1',
       title: '1. Der Informatikbegriff & die 4 Teilgebiete',
       badge: 'Definition',
+      intuitiveIntro:
+        'Informatik ist nicht die Lehre von Tastaturen, Monitoren oder Excel-Tabellen, sondern die Wissenschaft von der Information selbst — wie man sie codiert, algorithmisch transformiert und physikalisch in Hardware umsetzt.',
       content:
         'Das Wort **Computer** geht über engl. *to compute* auf das lateinische *computare* („rechnen“) zurück. Informatik ist jedoch weit mehr als nur eine „Wissenschaft vom Rechner“.\n\n' +
         '> *„Referring to computing science as computer science is like referring to surgery as knife science.“* — **Edsger Wybe Dijkstra**\n\n' +
@@ -28,12 +30,41 @@ export const topic01Algorithmen: ExamTopic = {
           ['Angewandte Informatik', 'Anwendung in spezifischen Domänen (KI, Medieninformatik, Wirtschaftsinformatik, Simulation)']
         ]
       },
-      keyTakeaway: 'Die Theoretische Informatik bildet das Fundament, auf dem Technische und Praktische Informatik sowie die Angewandte Informatik aufbauen.'
+      deepDives: [
+        {
+          id: 'dd-inf-01-dijkstra',
+          title: 'Historischer Kontext: Dijkstras Messer-Vergleich',
+          badge: 'Hintergrund',
+          content:
+            'Edsger W. Dijkstra prägte diesen Satz, um zu betonen, dass Computer lediglich die ausführenden Werkzeuge sind. Die mathematischen Konzepte (z. B. Algorithmen von Euklid, Boole\'sche Algebra oder Turing-Maschinen) existierten schon vor dem ersten elektronischen Rechenchip und bleiben universell gültig, unabhängig von der Technologie.'
+        }
+      ],
+      examTraps: [
+        'Klausurfalle: Verwechsle nicht „Angewandte Informatik“ (z. B. Medizin- oder Medieninformatik) mit „Praktischer Informatik“ (Compilerbau, Betriebssysteme, Software Engineering). In Multiple-Choice-Klausuren wird hier gerne gezielt nach der Abgrenzung gefragt!'
+      ],
+      bonusTips: [
+        '1,0-Detail: Für die formale Definition der Information muss immer das Quartett genannt werden: **Darstellung**, **Speicherung**, **Verarbeitung** und **Übertragung**.'
+      ],
+      quickCheck: {
+        id: 'qc-inf-01-s1',
+        question: 'Zu welchem Teilgebiet der Informatik gehört die Entwicklung eines neuen Sortieralgorithmus oder eines Compilers?',
+        options: [
+          'Angewandte Informatik',
+          'Praktische Informatik',
+          'Technische Informatik',
+          'Wirtschaftsinformatik'
+        ],
+        correctIndex: 1,
+        explanation: 'Algorithmen, Datenstrukturen, Compiler und Programmiersprachen bilden den Kern der Praktischen Informatik.'
+      },
+      keyTakeaway: 'Die Theoretische Informatik bildet das mathematische Fundament, auf dem Technische und Praktische Informatik sowie die Angewandte Informatik aufbauen.'
     },
     {
       id: 'inf-01-s2',
       title: '2. Was ist ein Algorithmus? (Definition & 8 Eigenschaften)',
       badge: 'Kernaussage',
+      intuitiveIntro:
+        'Ein Algorithmus ist wie ein unmissverständliches Backrezept für einen Computer: Jeder Schritt muss präzise feststehen, keine Zutat darf unbestimmt sein, und der Ofen muss nach endlicher Zeit piepen — kein Dauerbacken!',
       content:
         '**Formale Definition:** Ein Algorithmus ist eine **geordnete Menge von eindeutigen, ausführbaren Schritten**, welcher nach einer **endlichen Anzahl von Schritten terminiert**.\n\n' +
         'Nicht jedes Computerprogramm ist ein Algorithmus (z. B. ein Betriebssystem oder ein Server-Loop, der endlos auf Anfragen wartet, terminiert nicht!). Damit eine Handlungsvorschrift als Algorithmus gilt, müssen folgende Eigenschaften erfüllt sein:',
@@ -49,6 +80,34 @@ export const topic01Algorithmen: ExamTopic = {
           ['Determiniertheit', 'Liefert bei gleichen Eingabewerten immer exakt dasselbe Ergebnis.'],
           ['Terminierung & Korrektheit', 'Endet nach endlich vielen Schritten (Terminierung) und löst die Aufgabenstellung korrekt (Korrektheit).']
         ]
+      },
+      deepDives: [
+        {
+          id: 'dd-inf-01-determinismus',
+          title: 'Unterschied: Determinismus vs. Determiniertheit',
+          badge: 'Deep-Dive',
+          content:
+            '**Determinismus** betrifft den **Weg** (den Kontrollfluss): Zu jedem Zustand gibt es höchstens einen eindeutigen Folgezustand.\n\n' +
+            '**Determiniertheit** betrifft das **Ziel** (die Relation Eingabe $\\to$ Ausgabe): Zwei Läufe mit gleichen Eingaben liefern garantiert denselben Output — auch wenn der Weg intern parallelisiert oder randomisiert war!'
+        }
+      ],
+      examTraps: [
+        'Klausurfalle: „Ein Programm mit Zufallszahlen ist niemals determiniert.“ $\\to$ Falsch! Ein QuickSort-Algorithmus mit Random-Pivot ist **nicht-deterministisch** im Ablauf, liefert am Ende aber immer die exakt gleich sortierte Liste (ist also **determiniert**).'
+      ],
+      bonusTips: [
+        '1,0-Frage: Was unterscheidet statische von dynamischer Finitheit? Antwort: Statisch = endlicher Quellcode-Text; Dynamisch = endlicher Speicherbedarf während der Laufzeit.'
+      ],
+      quickCheck: {
+        id: 'qc-inf-01-s2',
+        question: 'Welche Aussage beschreibt die Eigenschaft „Determiniertheit“ formal korrekt?',
+        options: [
+          'Der Algorithmus benötigt endlich viel Speicherplatz zur Laufzeit.',
+          'Gleiche Eingabewerte führen immer zum exakt gleichen Endergebnis.',
+          'Jeder Einzelschritt ist mechanisch durchführbar.',
+          'Der Programmcode besteht aus endlich vielen Zeilen.'
+        ],
+        correctIndex: 1,
+        explanation: 'Determiniertheit = Funktions-Eigenschaft (gleiche Eingabe -> gleiche Ausgabe). Determinismus = Ablauf-Eigenschaft.'
       },
       keyTakeaway: 'Klausur-Klassiker: Unterscheide präzise zwischen Determinismus (Weg/Ablauf ist eindeutig festgelegt) und Determiniertheit (Ergebnis bei gleicher Eingabe ist gleich)!'
     },

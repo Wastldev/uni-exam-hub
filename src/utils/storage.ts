@@ -101,6 +101,8 @@ export function getDefaultProgressState(): UserProgressState {
     bufferDays[subj.id] = 3;
   }
 
+  const todayStr = new Date().toISOString().slice(0, 10);
+
   return {
     examDates,
     bufferDays,
@@ -111,6 +113,16 @@ export function getDefaultProgressState(): UserProgressState {
     topicNotes: {},
     lastActiveSubjectId: 'informatik',
     lastActiveTopicId: subjects[0]?.topics[0]?.id,
+    xp: 0,
+    streak: 1,
+    lastActiveDate: todayStr,
+    dailyGoalXp: 100,
+    dailyXpToday: 0,
+    dailyXpDate: todayStr,
+    unlockedBadges: [],
+    soundEnabled: true,
+    completedSectionIds: [],
+    solvedQuickCheckIds: [],
   };
 }
 
@@ -120,6 +132,7 @@ export function loadProgressState(): UserProgressState {
     if (!raw) return getDefaultProgressState();
     const parsed = JSON.parse(raw) as Partial<UserProgressState>;
     const defaults = getDefaultProgressState();
+    const todayStr = new Date().toISOString().slice(0, 10);
 
     return {
       examDates: { ...defaults.examDates, ...(parsed.examDates || {}) },
@@ -131,6 +144,16 @@ export function loadProgressState(): UserProgressState {
       topicNotes: parsed.topicNotes || {},
       lastActiveSubjectId: parsed.lastActiveSubjectId || defaults.lastActiveSubjectId,
       lastActiveTopicId: parsed.lastActiveTopicId || defaults.lastActiveTopicId,
+      xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
+      streak: typeof parsed.streak === 'number' ? parsed.streak : 1,
+      lastActiveDate: parsed.lastActiveDate || todayStr,
+      dailyGoalXp: typeof parsed.dailyGoalXp === 'number' ? parsed.dailyGoalXp : 100,
+      dailyXpToday: parsed.dailyXpDate === todayStr ? (parsed.dailyXpToday || 0) : 0,
+      dailyXpDate: todayStr,
+      unlockedBadges: Array.isArray(parsed.unlockedBadges) ? parsed.unlockedBadges : [],
+      soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+      completedSectionIds: Array.isArray(parsed.completedSectionIds) ? parsed.completedSectionIds : [],
+      solvedQuickCheckIds: Array.isArray(parsed.solvedQuickCheckIds) ? parsed.solvedQuickCheckIds : [],
     };
   } catch {
     return getDefaultProgressState();
