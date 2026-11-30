@@ -9,6 +9,7 @@ import { topic07SchaltwerkeSequentiell } from './informatik/topic07-schaltwerke-
 import { topic08Rechnerarchitektur } from './informatik/topic08-rechnerarchitektur';
 import { topic09SpeicherPeripherie } from './informatik/topic09-speicher-peripherie';
 import { topic10FormaleSprachenAutomaten } from './informatik/topic10-formale-sprachen-automaten';
+import { kotonskiSubject } from './kotonski';
 
 export const examSubjects: ExamSubject[] = [
   {
@@ -33,24 +34,10 @@ export const examSubjects: ExamSubject[] = [
       topic07SchaltwerkeSequentiell,
       topic08Rechnerarchitektur,
       topic09SpeicherPeripherie,
-      topic10FormaleSprachenAutomaten
-    ]
+      topic10FormaleSprachenAutomaten,
+    ],
   },
-  {
-    id: 'pruefung-2',
-    slug: 'pruefung-2',
-    name: 'Prüfung 2 (Modular erweiterbar)',
-    shortName: 'Prüfung 2',
-    professor: 'Skripte in /raw-scripts/pruefung-2/ ablegen',
-    institution: 'Technische Hochschule Ingolstadt (THI)',
-    semester: 'WS 2026/27',
-    defaultExamDate: '2027-02-01',
-    accentColor: 'emerald',
-    description:
-      'Platzhalter für deine zweite Abschlussprüfung. Lege deine PDF-Skripte in den Ordner /raw-scripts/pruefung-2/ und lass dir per CLI oder Chat-Befehl automatisch Lernzettel, Karteikarten und Quizfragen generieren (siehe INGEST.md).',
-    isPlaceholder: true,
-    topics: []
-  },
+  kotonskiSubject,
   {
     id: 'pruefung-3',
     slug: 'pruefung-3',
@@ -64,8 +51,8 @@ export const examSubjects: ExamSubject[] = [
     description:
       'Platzhalter für deine dritte Abschlussprüfung. Lege deine PDF-Skripte in den Ordner /raw-scripts/pruefung-3/ und lass dir per CLI oder Chat-Befehl automatisch Lernzettel, Karteikarten und Quizfragen generieren (siehe INGEST.md).',
     isPlaceholder: true,
-    topics: []
-  }
+    topics: [],
+  },
 ];
 
 export const subjects = examSubjects;

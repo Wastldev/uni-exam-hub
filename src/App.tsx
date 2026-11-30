@@ -42,6 +42,7 @@ export const App: React.FC = () => {
     updateTopicStatus,
     updateFlashcardRating,
     updateQuizScore,
+    updateMathProblemRating,
     updateTopicNote,
     updateExamDate,
     updateBufferDays,
@@ -60,7 +61,7 @@ export const App: React.FC = () => {
     progress.lastActiveTopicId || subjects[0]?.topics[0]?.id || ''
   );
   const [activeTopicTab, setActiveTopicTab] = useState<
-    'sheet' | 'flashcards' | 'quiz'
+    'sheet' | 'flashcards' | 'quiz' | 'trainer' | 'formulas'
   >('sheet');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -108,7 +109,7 @@ export const App: React.FC = () => {
 
   const handleOpenTopic = (
     topicId: string,
-    tab: 'sheet' | 'flashcards' | 'quiz' = 'sheet',
+    tab: 'sheet' | 'flashcards' | 'quiz' | 'trainer' | 'formulas' = 'sheet',
     sectionId?: string
   ) => {
     setActiveTopicId(topicId);
@@ -525,6 +526,7 @@ export const App: React.FC = () => {
           {viewMode === 'topic' && activeTopic && (
             <TopicDetailView
               topic={activeTopic}
+              subject={activeSubject}
               activeTab={activeTopicTab}
               onTabChange={setActiveTopicTab}
               status={progress.topicStatus[activeTopic.id] || 'open'}
@@ -534,6 +536,8 @@ export const App: React.FC = () => {
               onSaveQuizScore={(correct, total) =>
                 updateQuizScore(activeTopic.id, correct, total)
               }
+              mathProblemRatings={progress.mathProblemRatings || {}}
+              onRateMathProblem={updateMathProblemRating}
               note={progress.topicNotes[activeTopic.id] || ''}
               onUpdateNote={(note) => updateTopicNote(activeTopic.id, note)}
               onPrevTopic={

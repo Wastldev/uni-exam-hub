@@ -1,5 +1,6 @@
 export type TopicStatus = 'open' | 'in_progress' | 'learned' | 'review';
 export type FlashcardRating = 'easy' | 'medium' | 'hard';
+export type MathProblemSelfRating = 'mastered' | 'helped' | 'retry';
 
 export interface CodeBlock {
   language: 'c' | 'python' | 'arm' | 'pseudocode' | 'text';
@@ -10,7 +11,7 @@ export interface CodeBlock {
 export interface StudySection {
   id: string;
   title: string;
-  badge?: 'Definition' | 'Kernaussage' | 'Beispiel' | 'Klausurfalle' | 'Merksatz' | 'Algorithmus' | 'Übung';
+  badge?: 'Definition' | 'Kernaussage' | 'Beispiel' | 'Klausurfalle' | 'Merksatz' | 'Algorithmus' | 'Übung' | 'Kochrezept';
   content: string; // Supports Markdown + inline LaTeX ($...$) and block LaTeX ($$...$$)
   formula?: string; // Highlighted standalone block LaTeX formula
   codeBlocks?: CodeBlock[];
@@ -37,6 +38,30 @@ export interface QuizQuestion {
   explanation: string;
 }
 
+export interface MathProblem {
+  id: string;
+  title: string;
+  difficulty: 'Grundlagen' | 'Klausurniveau' | 'Knifflig';
+  question: string; // LaTeX enabled markdown
+  shortAnswer?: string | number; // Exact short answer for direct verification
+  tolerance?: number; // Numeric tolerance if float
+  hints: {
+    approach: string; // Hint 1: Ansatz / Formel
+    intermediateStep: string; // Hint 2: Zwischenschritt
+    fullSolution: string; // Hint 3: Vollständiger schrittweiser Rechenweg
+    finalResult: string; // Hint 4: Endergebnis
+  };
+}
+
+export interface FormulaItem {
+  id: string;
+  title: string;
+  category: 'Grundlagen' | 'Folgen & Reihen' | 'Grenzwerte' | 'Ableitungsregeln' | 'Spezielle Ableitungen' | 'Extrema & Kurvendiskussion' | 'Trigonometrie';
+  latex: string;
+  description: string;
+  example?: string;
+}
+
 export interface ExamTopic {
   id: string;
   number: number;
@@ -49,6 +74,8 @@ export interface ExamTopic {
   sections: StudySection[];
   flashcards: Flashcard[];
   quiz: QuizQuestion[];
+  mathProblems?: MathProblem[];
+  formulas?: FormulaItem[];
 }
 
 export interface ExamSubject {
@@ -64,6 +91,7 @@ export interface ExamSubject {
   description: string;
   isPlaceholder?: boolean;
   topics: ExamTopic[];
+  formulas?: FormulaItem[];
 }
 
 export interface UserProgressState {
@@ -72,6 +100,7 @@ export interface UserProgressState {
   topicStatus: Record<string, TopicStatus>; // topicId -> status
   flashcardRatings: Record<string, FlashcardRating>; // cardId -> rating
   quizScores: Record<string, { score: number; total: number; lastAttempt: string }>; // topicId -> score
+  mathProblemRatings: Record<string, MathProblemSelfRating>; // problemId -> rating ('mastered' | 'helped' | 'retry')
   topicNotes: Record<string, string>; // topicId -> personal notes / questions for prof
   lastActiveSubjectId?: string;
   lastActiveTopicId?: string;

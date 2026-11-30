@@ -20,6 +20,8 @@ import {
   TopicStatus,
   FlashcardRating,
   StudySection,
+  MathProblemSelfRating,
+  Subject,
 } from '../content/types';
 import {
   STATUS_CONFIG,
@@ -28,16 +30,22 @@ import {
 } from '../utils/storage';
 import { RichText, FormulaBlock } from './RichText';
 import { CodeViewer } from './CodeViewer';
+import { MathProblemTrainer } from './MathProblemTrainer';
+import { FormulaCheatSheet } from './FormulaCheatSheet';
+import { Flame } from 'lucide-react';
 
 interface TopicDetailViewProps {
   topic: Topic;
-  activeTab: 'sheet' | 'flashcards' | 'quiz';
-  onTabChange: (tab: 'sheet' | 'flashcards' | 'quiz') => void;
+  subject: Subject;
+  activeTab: 'sheet' | 'flashcards' | 'quiz' | 'trainer' | 'formulas';
+  onTabChange: (tab: 'sheet' | 'flashcards' | 'quiz' | 'trainer' | 'formulas') => void;
   status: TopicStatus;
   onUpdateStatus: (status: TopicStatus) => void;
   flashcardRatings: Record<string, FlashcardRating>;
   onRateFlashcard: (cardId: string, rating: FlashcardRating) => void;
   onSaveQuizScore: (correct: number, total: number) => void;
+  mathProblemRatings: Record<string, MathProblemSelfRating>;
+  onRateMathProblem: (problemId: string, rating: MathProblemSelfRating) => void;
   note: string;
   onUpdateNote: (note: string) => void;
   onPrevTopic?: () => void;
@@ -83,10 +91,16 @@ const SECTION_BADGE: Record<
     className:
       'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800/70',
   },
+  Kochrezept: {
+    label: 'Klausur-Kochrezept (Schritt-für-Schritt)',
+    className:
+      'bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700',
+  },
 };
 
 export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
   topic,
+  subject,
   activeTab,
   onTabChange,
   status,
@@ -94,6 +108,8 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
   flashcardRatings,
   onRateFlashcard,
   onSaveQuizScore,
+  mathProblemRatings,
+  onRateMathProblem,
   note,
   onUpdateNote,
   onPrevTopic,
@@ -241,6 +257,36 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
             <HelpCircle className="w-4 h-4" />
             Klausur-Quiz ({topic.quiz.length} Fragen)
           </button>
+
+          {/* Math Exercise Trainer Tab */}
+          {topic.mathProblems && topic.mathProblems.length > 0 && (
+            <button
+              onClick={() => onTabChange('trainer')}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                activeTab === 'trainer'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800/60'
+              }`}
+            >
+              <Flame className="w-4 h-4 text-amber-400" />
+              Aufgaben-Trainer ({topic.mathProblems.length})
+            </button>
+          )}
+
+          {/* Formula Cheat-Sheet Tab (Kotonski) */}
+          {subject.formulas && subject.formulas.length > 0 && (
+            <button
+              onClick={() => onTabChange('formulas')}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+                activeTab === 'formulas'
+                  ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-sm'
+                  : 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800'
+              }`}
+            >
+              <BookOpen className="w-4 h-4 text-indigo-400" />
+              Formelsammlung ({subject.formulas.length})
+            </button>
+          )}
         </div>
       </div>
 
@@ -750,6 +796,20 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
             })}
           </div>
         </div>
+      )}
+
+      {/* TAB 4: AUFGABEN-TRAINER */}
+      {activeTab === 'trainer' && topic.mathProblems && (
+        <MathProblemTrainer
+          problems={topic.mathProblems}
+          ratings={mathProblemRatings}
+          onRateProblem={onRateMathProblem}
+        />
+      )}
+
+      {/* TAB 5: FORMELSAMMLUNG */}
+      {activeTab === 'formulas' && subject.formulas && (
+        <FormulaCheatSheet formulas={subject.formulas} />
       )}
 
       {/* Prev / Next Topic Navigation */}

@@ -41,6 +41,7 @@ interface ProfileContextType {
   updateTopicStatus: (topicId: string, status: TopicStatus) => void;
   updateFlashcardRating: (cardId: string, rating: FlashcardRating) => void;
   updateQuizScore: (topicId: string, score: number, total: number) => void;
+  updateMathProblemRating: (problemId: string, rating: import('../content/types').MathProblemSelfRating) => void;
   updateTopicNote: (topicId: string, note: string) => void;
   updateExamDate: (subjectId: string, date: string) => void;
   updateBufferDays: (subjectId: string, days: number) => void;
@@ -222,6 +223,16 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
   }, [updateProgress]);
 
+  const updateMathProblemRating = useCallback((problemId: string, rating: import('../content/types').MathProblemSelfRating) => {
+    updateProgress((prev) => ({
+      ...prev,
+      mathProblemRatings: {
+        ...(prev.mathProblemRatings || {}),
+        [problemId]: rating,
+      },
+    }));
+  }, [updateProgress]);
+
   const updateTopicNote = useCallback((topicId: string, note: string) => {
     updateProgress((prev) => ({
       ...prev,
@@ -302,6 +313,7 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateTopicStatus,
         updateFlashcardRating,
         updateQuizScore,
+        updateMathProblemRating,
         updateTopicNote,
         updateExamDate,
         updateBufferDays,
