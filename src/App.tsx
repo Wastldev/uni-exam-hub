@@ -14,43 +14,44 @@ import {
   FolderGit2,
   CheckCircle2,
   Settings,
-  ImagePlus,
+  Users,
 } from 'lucide-react';
 import { subjects } from './content';
-import {
-  TopicStatus,
-  FlashcardRating,
-  UserProgressState,
-} from './content/types';
-import {
-  loadProgressState,
-  saveProgressState,
-  exportProgressAsJson,
-  parseImportedProgressJson,
-  loadThemeSettings,
-  saveThemeSettings,
-  ThemeSettings,
-  loadCustomLogo,
-  saveCustomLogo,
-  processLogoImageFile,
-  STATUS_CONFIG,
-} from './utils/storage';
+import { STATUS_CONFIG } from './utils/storage';
+import { useProfile } from './context/ProfileContext';
 import { PomodoroTimer } from './components/PomodoroTimer';
 import { SearchModal, SearchResultItem } from './components/SearchModal';
 import { SettingsModal } from './components/SettingsModal';
 import { DashboardView } from './components/DashboardView';
 import { StudyPlanView } from './components/StudyPlanView';
 import { TopicDetailView } from './components/TopicDetailView';
+import { ProfileAvatar } from './components/ProfileAvatar';
+import { ProfileMenu } from './components/ProfileMenu';
+import { ProfileSelectionScreen } from './components/ProfileSelectionScreen';
+import { ProfileEditModal } from './components/ProfileEditModal';
 
 type MainViewMode = 'dashboard' | 'plan' | 'topic';
 
 export const App: React.FC = () => {
-  const [progress, setProgress] = useState<UserProgressState>(() =>
-    loadProgressState()
-  );
-  const [themeSettings, setThemeSettings] = useState<ThemeSettings>(() =>
-    loadThemeSettings()
-  );
+  const {
+    activeProfile,
+    isSelectingProfile,
+    progress,
+    themeSettings,
+    updateThemeSettings,
+    updateTopicStatus,
+    updateFlashcardRating,
+    updateQuizScore,
+    updateTopicNote,
+    updateExamDate,
+    updateBufferDays,
+    setLastActive,
+    exportActiveProfile,
+    importProfileJson,
+    openProfileSelection,
+    openEditModal,
+  } = useProfile();
+
   const [viewMode, setViewMode] = useState<MainViewMode>('dashboard');
   const [activeSubjectId, setActiveSubjectId] = useState<string>(
     progress.lastActiveSubjectId || 'informatik'
@@ -65,49 +66,23 @@ export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
-  const [customLogo, setCustomLogo] = useState<string | null>(() =>
-    loadCustomLogo()
-  );
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const logoInputRef = useRef<HTMLInputElement>(null);
+  const legacyBackupInputRef = useRef<HTMLInputElement>(null);
+
+  // Sync active subject / topic when profile switches
+  useEffect(() => {
+    if (progress.lastActiveSubjectId) {
+      setActiveSubjectId(progress.lastActiveSubjectId);
+    }
+    if (progress.lastActiveTopicId) {
+      setActiveTopicId(progress.lastActiveTopicId);
+    }
+  }, [progress.lastActiveSubjectId, progress.lastActiveTopicId]);
 
   const activeSubject =
     subjects.find((s) => s.id === activeSubjectId) || subjects[0];
   const activeTopic =
     activeSubject.topics.find((t) => t.id === activeTopicId) ||
     activeSubject.topics[0];
-
-  // Sync progress to localStorage
-  useEffect(() => {
-    saveProgressState(progress);
-  }, [progress]);
-
-  // Apply Dark/Light theme class & custom accent/surface attributes to <html>
-  useEffect(() => {
-    const root = document.documentElement;
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-    const applyMode = () => {
-      const isDark =
-        themeSettings.mode === 'dark' ||
-        (themeSettings.mode === 'system' && mediaQuery.matches);
-      if (isDark) {
-        root.classList.add('dark');
-      } else {
-        root.classList.remove('dark');
-      }
-    };
-
-    applyMode();
-    root.setAttribute('data-accent', themeSettings.accent);
-    root.setAttribute('data-surface', themeSettings.surface);
-    saveThemeSettings(themeSettings);
-
-    if (themeSettings.mode === 'system') {
-      mediaQuery.addEventListener('change', applyMode);
-      return () => mediaQuery.removeEventListener('change', applyMode);
-    }
-  }, [themeSettings]);
 
   // Global Ctrl+K / Cmd+K shortcut
   useEffect(() => {
@@ -126,11 +101,7 @@ export const App: React.FC = () => {
     const subj = subjects.find((s) => s.id === subjectId);
     const firstTopicId = subj?.topics[0]?.id || '';
     setActiveTopicId(firstTopicId);
-    setProgress((prev) => ({
-      ...prev,
-      lastActiveSubjectId: subjectId,
-      lastActiveTopicId: firstTopicId,
-    }));
+    setLastActive(subjectId, firstTopicId);
     setViewMode('dashboard');
     setIsMobileSidebarOpen(false);
   };
@@ -144,10 +115,7 @@ export const App: React.FC = () => {
     setActiveTopicTab(tab);
     setViewMode('topic');
     setIsMobileSidebarOpen(false);
-    setProgress((prev) => ({
-      ...prev,
-      lastActiveTopicId: topicId,
-    }));
+    setLastActive(activeSubjectId, topicId);
 
     if (sectionId) {
       setTimeout(() => {
@@ -166,91 +134,17 @@ export const App: React.FC = () => {
     handleOpenTopic(res.topicId, res.targetTab, res.sectionId);
   };
 
-  const updateExamDate = (subjectId: string, date: string) => {
-    setProgress((prev) => ({
-      ...prev,
-      examDates: { ...prev.examDates, [subjectId]: date },
-    }));
-  };
-
-  const updateBufferDays = (subjectId: string, days: number) => {
-    setProgress((prev) => ({
-      ...prev,
-      bufferDays: { ...prev.bufferDays, [subjectId]: days },
-    }));
-  };
-
-  const updateTopicStatus = (topicId: string, status: TopicStatus) => {
-    setProgress((prev) => ({
-      ...prev,
-      topicStatus: { ...prev.topicStatus, [topicId]: status },
-    }));
-  };
-
-  const updateFlashcardRating = (cardId: string, rating: FlashcardRating) => {
-    setProgress((prev) => ({
-      ...prev,
-      flashcardRatings: { ...prev.flashcardRatings, [cardId]: rating },
-    }));
-  };
-
-  const updateQuizScore = (topicId: string, score: number, total: number) => {
-    setProgress((prev) => ({
-      ...prev,
-      quizScores: {
-        ...prev.quizScores,
-        [topicId]: {
-          score,
-          total,
-          lastAttempt: new Date().toISOString(),
-        },
-      },
-    }));
-  };
-
-  const updateTopicNote = (topicId: string, note: string) => {
-    setProgress((prev) => ({
-      ...prev,
-      topicNotes: { ...prev.topicNotes, [topicId]: note },
-    }));
-  };
-
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      try {
-        const imported = parseImportedProgressJson(String(reader.result));
-        setProgress(imported);
-        setImportFeedback('Lernstand erfolgreich importiert!');
-        setTimeout(() => setImportFeedback(null), 3500);
-      } catch {
-        alert('Ungültige Backup-JSON-Datei.');
-      }
+      const result = importProfileJson(String(reader.result));
+      setImportFeedback(result.message);
+      setTimeout(() => setImportFeedback(null), 4000);
     };
     reader.readAsText(file);
     e.target.value = '';
-  };
-
-  const handleLogoFileChange = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const dataUrl = await processLogoImageFile(file);
-      setCustomLogo(dataUrl);
-      saveCustomLogo(dataUrl);
-    } catch {
-      alert('Bilddatei konnte nicht geladen werden.');
-    }
-    e.target.value = '';
-  };
-
-  const handleResetLogo = () => {
-    setCustomLogo(null);
-    saveCustomLogo(null);
   };
 
   const currentTopicIdx = activeSubject.topics.findIndex(
@@ -258,62 +152,66 @@ export const App: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-      {/* Hidden File Input for JSON Import */}
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col lg:flex-row antialiased selection:bg-indigo-500/20 selection:text-indigo-400">
+      {/* 1. Multi-Profile Selector Screen (Netflix-Style) */}
+      {isSelectingProfile && <ProfileSelectionScreen />}
+
+      {/* 2. Profile Edit Modal */}
+      <ProfileEditModal />
+
+      {/* Feedback Toast */}
+      {importFeedback && (
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 text-xs font-semibold shadow-2xl flex items-center gap-2 border border-zinc-700 dark:border-zinc-300 animate-in fade-in slide-in-from-bottom-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+          <span>{importFeedback}</span>
+        </div>
+      )}
+
+      {/* Hidden file input for legacy backup / profile import */}
       <input
-        ref={fileInputRef}
+        ref={legacyBackupInputRef}
         type="file"
         accept="application/json"
+        className="hidden"
         onChange={handleImportJson}
-        className="hidden"
       />
 
-      {/* Hidden File Input for Custom Logo / Avatar Image */}
-      <input
-        ref={logoInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleLogoFileChange}
-        className="hidden"
-      />
-
-      {/* Mobile Sidebar Backdrop */}
+      {/* MOBILE BACKDROP */}
       {isMobileSidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-zinc-950/60 backdrop-blur-sm lg:hidden no-print"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
           onClick={() => setIsMobileSidebarOpen(false)}
         />
       )}
 
-      {/* SIDEBAR */}
+      {/* SIDEBAR NAVIGATION */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 bg-white dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-800 flex flex-col transition-transform duration-200 no-print ${
-          isMobileSidebarOpen
-            ? 'translate-x-0'
-            : '-translate-x-full lg:translate-x-0'
+        className={`fixed inset-y-0 left-0 z-50 w-72 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-r border-zinc-200 dark:border-zinc-800 flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 no-print ${
+          isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand Header */}
-        <div className="px-4 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+        <div className="h-16 px-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+          <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => logoInputRef.current?.click()}
-              className="group relative w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm overflow-hidden shrink-0 ring-1 ring-black/5 dark:ring-white/10 hover:ring-2 hover:ring-indigo-500 transition-all"
-              title="Klicken, um eigenes Logo / Profilbild hochzuladen"
+              onClick={() => {
+                if (activeProfile) openEditModal(activeProfile.id);
+              }}
+              className="group relative cursor-pointer"
+              title="Aktives Profilbild / Spitzname bearbeiten"
             >
-              {customLogo ? (
-                <img
-                  src={customLogo}
-                  alt="App Logo"
-                  className="w-full h-full object-cover"
+              {activeProfile ? (
+                <ProfileAvatar
+                  profile={activeProfile}
+                  size="md"
+                  className="ring-2 ring-indigo-500/30 group-hover:ring-indigo-500 transition-all"
                 />
               ) : (
-                <GraduationCap className="w-4 h-4" />
+                <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                  <GraduationCap className="w-5 h-5" />
+                </div>
               )}
-              <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <ImagePlus className="w-3.5 h-3.5 text-white" />
-              </div>
             </button>
 
             <button
@@ -324,8 +222,8 @@ export const App: React.FC = () => {
               }}
               className="text-left"
             >
-              <div className="text-sm font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-                Uni Exam Hub
+              <div className="text-sm font-bold tracking-tight text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                <span>Uni Exam Hub</span>
               </div>
               <div className="text-[11px] text-zinc-500">
                 THI · Multi-Exam System
@@ -340,6 +238,28 @@ export const App: React.FC = () => {
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Quick Profile Bar in Sidebar */}
+        {activeProfile && (
+          <div className="px-3 py-2 bg-zinc-50 dark:bg-zinc-800/40 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2 truncate">
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: activeProfile.accentColor || '#6366f1' }}
+              />
+              <span className="font-semibold truncate text-zinc-700 dark:text-zinc-300">
+                {activeProfile.name}
+              </span>
+            </div>
+            <button
+              onClick={() => openProfileSelection()}
+              className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+            >
+              <Users className="w-3 h-3" />
+              Wechseln
+            </button>
+          </div>
+        )}
 
         {/* Subject Switcher */}
         <div className="p-3 border-b border-zinc-200 dark:border-zinc-800">
@@ -420,32 +340,38 @@ export const App: React.FC = () => {
                 <button
                   key={topic.id}
                   onClick={() => handleOpenTopic(topic.id, 'sheet')}
-                  className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center gap-2.5 transition-colors ${
+                  className={`w-full text-left px-2.5 py-2 rounded-xl text-xs font-medium transition-all flex items-start gap-2.5 group ${
                     isSelected
-                      ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-950/70 dark:text-indigo-300'
-                      : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
+                      ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-200 font-semibold shadow-xs'
+                      : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
                   }`}
                 >
                   <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${STATUS_CONFIG[st].dotClass}`}
+                    className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${STATUS_CONFIG[st].dotClass}`}
                     title={STATUS_CONFIG[st].label}
                   />
-                  <span className="font-mono text-[11px] text-zinc-400 shrink-0">
-                    {String(topic.number).padStart(2, '0')}
-                  </span>
-                  <span className="truncate flex-1">{topic.title}</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono text-[10px] text-zinc-400">
+                        #{topic.number}
+                      </span>
+                      <span className="text-[10px] text-zinc-400">
+                        {topic.estimatedMinutes}m
+                      </span>
+                    </div>
+                    <div className="truncate leading-snug">{topic.title}</div>
+                  </div>
                 </button>
               );
             })
           )}
         </div>
 
-        {/* Sidebar Footer: Settings & Backup Export / Import */}
-        <div className="p-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2 bg-zinc-50/50 dark:bg-zinc-900/50">
-          {importFeedback && (
-            <div className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium px-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              {importFeedback}
+        {/* Footer info & Profile Backup Buttons */}
+        <div className="p-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+          {activeSubject.isPlaceholder && (
+            <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/60 text-[11px] text-amber-700 dark:text-amber-300">
+              Skripte für dieses Fach sind noch im Posteingang.
             </div>
           )}
           <button
@@ -461,17 +387,17 @@ export const App: React.FC = () => {
           </button>
           <div className="grid grid-cols-2 gap-1.5">
             <button
-              onClick={() => exportProgressAsJson(progress)}
+              onClick={() => exportActiveProfile()}
               className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 transition-colors"
-              title="Lernfortschritt als JSON sichern"
+              title="Eigenen Profilstand als JSON sichern"
             >
               <Download className="w-3.5 h-3.5" />
               Backup
             </button>
             <button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => legacyBackupInputRef.current?.click()}
               className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 transition-colors"
-              title="Lernfortschritt aus JSON laden"
+              title="Profilstand aus JSON laden"
             >
               <Upload className="w-3.5 h-3.5" />
               Import
@@ -480,9 +406,9 @@ export const App: React.FC = () => {
           <div className="text-[10px] text-zinc-400 flex items-center justify-between px-1">
             <span className="inline-flex items-center gap-1">
               <FolderGit2 className="w-3 h-3" />
-              localStorage Sync
+              Multi-Profile Sync
             </span>
-            <span>INGEST-ready</span>
+            <span>2 Profile aktiv</span>
           </div>
         </div>
       </aside>
@@ -536,10 +462,10 @@ export const App: React.FC = () => {
             {/* Dark / Light Mode Quick Toggle */}
             <button
               onClick={() =>
-                setThemeSettings((prev) => ({
-                  ...prev,
-                  mode: prev.mode === 'dark' ? 'light' : 'dark',
-                }))
+                updateThemeSettings({
+                  ...themeSettings,
+                  mode: themeSettings.mode === 'dark' ? 'light' : 'dark',
+                })
               }
               className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
               title={
@@ -564,26 +490,8 @@ export const App: React.FC = () => {
               <Settings className="w-4 h-4" />
             </button>
 
-            {/* Quick Custom Logo / Profile Avatar Trigger (Top Right) */}
-            <button
-              type="button"
-              onClick={() => logoInputRef.current?.click()}
-              className="group relative w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm overflow-hidden shrink-0 border border-indigo-500/30 hover:ring-2 hover:ring-indigo-500 transition-all"
-              title="Profilbild / App-Logo direkt ändern (Bilddatei auswählen)"
-            >
-              {customLogo ? (
-                <img
-                  src={customLogo}
-                  alt="Profilbild / Logo"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <GraduationCap className="w-4 h-4" />
-              )}
-              <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <ImagePlus className="w-3.5 h-3.5 text-white" />
-              </div>
-            </button>
+            {/* Top Navbar Profile Dropdown (Active Avatar + Switcher) */}
+            <ProfileMenu />
           </div>
         </header>
 
@@ -664,12 +572,19 @@ export const App: React.FC = () => {
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         themeSettings={themeSettings}
-        onUpdateThemeSettings={setThemeSettings}
-        customLogo={customLogo}
-        onTriggerLogoUpload={() => logoInputRef.current?.click()}
-        onResetLogo={handleResetLogo}
-        onExportBackup={() => exportProgressAsJson(progress)}
-        onTriggerImport={() => fileInputRef.current?.click()}
+        onUpdateThemeSettings={updateThemeSettings}
+        customLogo={activeProfile?.avatarUrl || null}
+        onTriggerLogoUpload={() => {
+          if (activeProfile) openEditModal(activeProfile.id);
+        }}
+        onResetLogo={() => {
+          if (activeProfile) {
+            // reset avatar for active profile
+            openEditModal(activeProfile.id);
+          }
+        }}
+        onExportBackup={() => exportActiveProfile()}
+        onTriggerImport={() => legacyBackupInputRef.current?.click()}
       />
     </div>
   );

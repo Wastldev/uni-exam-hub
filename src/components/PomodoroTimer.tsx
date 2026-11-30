@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Timer, Play, Pause, RotateCcw, Coffee, Brain } from 'lucide-react';
+import { useProfile } from '../context/ProfileContext';
 
 type PresetKey = '25/5' | '50/10';
 
@@ -9,11 +10,25 @@ const PRESETS: Record<PresetKey, { focusMinutes: number; breakMinutes: number }>
 };
 
 export const PomodoroTimer: React.FC = () => {
-  const [preset, setPreset] = useState<PresetKey>('25/5');
+  const { pomodoroPreset, updatePomodoroPreset } = useProfile();
+  const [preset, setPreset] = useState<PresetKey>(pomodoroPreset || '25/5');
   const [mode, setMode] = useState<'focus' | 'break'>('focus');
   const [isRunning, setIsRunning] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(PRESETS['25/5'].focusMinutes * 60);
+  const [secondsLeft, setSecondsLeft] = useState(PRESETS[pomodoroPreset || '25/5'].focusMinutes * 60);
   const [isOpen, setIsOpen] = useState(false);
+
+  // Sync when profile switches or updates pomodoro preset
+  useEffect(() => {
+    if (pomodoroPreset && pomodoroPreset !== preset) {
+      setPreset(pomodoroPreset);
+      setIsRunning(false);
+      const mins =
+        mode === 'focus'
+          ? PRESETS[pomodoroPreset].focusMinutes
+          : PRESETS[pomodoroPreset].breakMinutes;
+      setSecondsLeft(mins * 60);
+    }
+  }, [pomodoroPreset]);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -37,6 +52,7 @@ export const PomodoroTimer: React.FC = () => {
 
   const handlePresetChange = (newPreset: PresetKey) => {
     setPreset(newPreset);
+    updatePomodoroPreset(newPreset);
     setIsRunning(false);
     const mins =
       mode === 'focus'
@@ -66,103 +82,140 @@ export const PomodoroTimer: React.FC = () => {
 
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = secondsLeft % 60;
-  const formatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const timeFormatted = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+  const currentTotal =
+    (mode === 'focus' ? PRESETS[preset].focusMinutes : PRESETS[preset].breakMinutes) * 60;
+  const progressPercent = Math.round(((currentTotal - secondsLeft) / currentTotal) * 100);
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
-        <button
-          onClick={() => setIsOpen((o) => !o)}
-          className="flex items-center gap-1.5 font-mono font-semibold text-zinc-800 dark:text-zinc-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-          title="Pomodoro-Einstellungen öffnen"
-        >
-          {mode === 'focus' ? (
-            <Brain className={`w-3.5 h-3.5 ${isRunning ? 'text-indigo-500 animate-pulse' : 'text-zinc-500'}`} />
-          ) : (
-            <Coffee className={`w-3.5 h-3.5 ${isRunning ? 'text-emerald-500 animate-pulse' : 'text-emerald-500'}`} />
-          )}
-          <span>{formatted}</span>
-        </button>
-
-        <div className="h-3.5 w-px bg-zinc-300 dark:bg-zinc-700 mx-0.5" />
-
-        <button
-          onClick={() => setIsRunning((r) => !r)}
-          className={`p-1 rounded transition-colors ${
-            isRunning
-              ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25'
-              : 'hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
-          }`}
-          title={isRunning ? 'Pause' : 'Start'}
-        >
-          {isRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-        </button>
-
-        <button
-          onClick={handleReset}
-          className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 transition-colors"
-          title="Timer zurücksetzen"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      <button
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+          isRunning
+            ? mode === 'focus'
+              ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+              : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+            : 'bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700/80'
+        }`}
+        title="Pomodoro Fokus-Timer"
+      >
+        <Timer className="w-3.5 h-3.5" />
+        <span className="font-mono">{timeFormatted}</span>
+        {isRunning && (
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+          </span>
+        )}
+      </button>
 
       {isOpen && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 mt-2 w-64 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xl p-3.5 z-40">
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-                <Timer className="w-3.5 h-3.5 text-indigo-500" />
-                Pomodoro-Timer
-              </span>
-              <span className="text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400">
-                {mode === 'focus' ? 'Fokus-Phase' : 'Pause'}
-              </span>
+        <div className="absolute right-0 top-12 mt-1.5 w-72 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-900 dark:text-zinc-100">
+              <Timer className="w-4 h-4 text-indigo-500" />
+              <span>Pomodoro Fokus-Timer</span>
             </div>
+            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500">
+              {preset}
+            </span>
+          </div>
 
-            <div className="grid grid-cols-2 gap-1.5 mb-2.5">
-              {(['25/5', '50/10'] as PresetKey[]).map((key) => (
-                <button
-                  key={key}
-                  onClick={() => handlePresetChange(key)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                    preset === key
-                      ? 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-950/60 dark:border-indigo-800 dark:text-indigo-300'
-                      : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800/60'
-                  }`}
-                >
-                  {key} Min.
-                </button>
-              ))}
+          <div className="flex rounded-xl bg-zinc-100 dark:bg-zinc-800/80 p-1 mb-3">
+            <button
+              onClick={() => handleModeSwitch('focus')}
+              className={`flex-1 py-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                mode === 'focus'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
+              }`}
+            >
+              <Brain className="w-3.5 h-3.5" />
+              Fokus ({PRESETS[preset].focusMinutes}m)
+            </button>
+            <button
+              onClick={() => handleModeSwitch('break')}
+              className={`flex-1 py-1 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                mode === 'break'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
+              }`}
+            >
+              <Coffee className="w-3.5 h-3.5" />
+              Pause ({PRESETS[preset].breakMinutes}m)
+            </button>
+          </div>
+
+          <div className="text-center my-4">
+            <div className="font-mono text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100">
+              {timeFormatted}
             </div>
+            <div className="w-full bg-zinc-100 dark:bg-zinc-800 rounded-full h-1.5 mt-3 overflow-hidden">
+              <div
+                className={`h-full transition-all duration-500 ${
+                  mode === 'focus' ? 'bg-indigo-600' : 'bg-emerald-500'
+                }`}
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-1.5">
+          <div className="flex items-center gap-2 mb-3">
+            <button
+              onClick={() => setIsRunning(!isRunning)}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition-colors ${
+                isRunning
+                  ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                  : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+              }`}
+            >
+              {isRunning ? (
+                <>
+                  <Pause className="w-3.5 h-3.5" /> Pausieren
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5" /> Starten
+                </>
+              )}
+            </button>
+            <button
+              onClick={handleReset}
+              className="p-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              title="Timer zurücksetzen"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-800 text-[11px] text-zinc-400">
+            <span>Intervall:</span>
+            <div className="flex gap-1">
               <button
-                onClick={() => handleModeSwitch('focus')}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
-                  mode === 'focus'
-                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
+                onClick={() => handlePresetChange('25/5')}
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors ${
+                  preset === '25/5'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 text-zinc-600 dark:text-zinc-300'
                 }`}
               >
-                <Brain className="w-3.5 h-3.5" />
-                Fokus
+                25 / 5 min
               </button>
               <button
-                onClick={() => handleModeSwitch('break')}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
-                  mode === 'break'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
+                onClick={() => handlePresetChange('50/10')}
+                className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors ${
+                  preset === '50/10'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 text-zinc-600 dark:text-zinc-300'
                 }`}
               >
-                <Coffee className="w-3.5 h-3.5" />
-                Pause
+                50 / 10 min
               </button>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
