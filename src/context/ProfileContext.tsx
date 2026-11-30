@@ -5,6 +5,14 @@ import { ThemeSettings } from '../utils/storage';
 import { soundManager } from '../utils/sound';
 import { triggerConfetti, triggerSuperConfetti, calculateLevel } from '../utils/gamification';
 import {
+  auth,
+  loginWithGoogle,
+  logoutFirebase,
+  saveUserDataToCloud,
+  loadUserDataFromCloud,
+} from '../utils/firebase';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import {
   loadProfilesList,
   saveProfilesList,
   loadActiveProfileId,
@@ -28,6 +36,12 @@ interface ProfileContextType {
   isSelectingProfile: boolean;
   editingProfileId: string | null;
   overallProgressPercent: number;
+
+  // Cloud Sync
+  currentUser: User | null;
+  isSyncing: boolean;
+  signInWithGoogle: () => Promise<void>;
+  signOut: () => Promise<void>;
 
   // Actions
   selectProfile: (profileId: string) => void;
@@ -70,12 +84,89 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [activeProfileId, setActiveProfileId] = useState<string | null>(() => loadActiveProfileId());
   const [isSelectingProfile, setIsSelectingProfile] = useState<boolean>(() => !loadActiveProfileId());
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
   // Profile data for active user
   const [currentData, setCurrentData] = useState<ProfileData>(() => {
     const initialId = loadActiveProfileId() || PROFILE_1_ID;
     return loadProfileData(initialId);
   });
+
+  // Track Firebase Auth state
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setCurrentUser(user);
+      if (user) {
+        setIsSyncing(true);
+        try {
+          const cloudData = await loadUserDataFromCloud(user.uid);
+          if (cloudData && cloudData.profile) {
+            // Update profile with cloud data
+            setCurrentData(cloudData as unknown as ProfileData);
+          } else {
+            // Initial upload of existing local data to cloud
+            await saveUserDataToCloud(user.uid, currentData as unknown as Record<string, unknown>);
+          }
+        } catch (err) {
+          console.warn('Cloud sync load failed:', err);
+        } finally {
+          setIsSyncing(false);
+        }
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Whenever local data changes and user is logged in, sync to Firestore
+  useEffect(() => {
+    if (currentUser) {
+      saveUserDataToCloud(currentUser.uid, currentData as unknown as Record<string, unknown>).catch(
+        (err) => console.warn('Background cloud save failed:', err)
+      );
+    }
+  }, [currentUser, currentData]);
+
+  const signInWithGoogle = useCallback(async () => {
+    setIsSyncing(true);
+    try {
+      const user = await loginWithGoogle();
+      setCurrentUser(user);
+      const cloudData = await loadUserDataFromCloud(user.uid);
+      if (cloudData && cloudData.profile) {
+        setCurrentData(cloudData as unknown as ProfileData);
+      } else {
+        // Upload local data
+        const updatedProfile = {
+          ...currentData.profile,
+          name: user.displayName || currentData.profile.name,
+          avatarUrl: user.photoURL || currentData.profile.avatarUrl,
+        };
+        const payload = {
+          ...currentData,
+          profile: updatedProfile,
+        };
+        setCurrentData(payload);
+        await saveUserDataToCloud(user.uid, payload as unknown as Record<string, unknown>);
+      }
+      triggerConfetti();
+      soundManager.playSuccess();
+    } catch (err) {
+      console.error('Google Sign-in failed:', err);
+      alert('Google-Anmeldung fehlgeschlagen. Bitte prüfe die Verbindung oder Popup-Blocker.');
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [currentData]);
+
+  const signOut = useCallback(async () => {
+    try {
+      await logoutFirebase();
+      setCurrentUser(null);
+    } catch (err) {
+      console.error('Sign-out failed:', err);
+    }
+  }, []);
 
   // Whenever activeProfileId changes, load their separate data
   useEffect(() => {
@@ -471,6 +562,10 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         isSelectingProfile,
         editingProfileId,
         overallProgressPercent,
+        currentUser,
+        isSyncing,
+        signInWithGoogle,
+        signOut,
         selectProfile,
         openProfileSelection,
         openEditModal,
