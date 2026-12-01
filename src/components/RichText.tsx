@@ -102,7 +102,7 @@ export function RichText({ content, className }: { content: string; className?: 
             className={`flex items-start gap-2 ${item.indent ? 'ml-5 text-[13.5px]' : ''}`}
           >
             <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500/80" />
-            <span className="flex-1">{renderInlineWithMath(item.content)}</span>
+            <span className="flex-1 min-w-0 break-words">{renderInlineWithMath(item.content)}</span>
           </li>
         ))}
       </ul>

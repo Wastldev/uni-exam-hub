@@ -166,7 +166,7 @@ export const App: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col lg:flex-row antialiased selection:bg-indigo-500/20 selection:text-indigo-400">
+    <div className="min-h-screen max-w-full overflow-x-clip bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col lg:flex-row antialiased selection:bg-indigo-500/20 selection:text-indigo-400">
       {/* 1. Multi-Profile Selector Screen (Netflix-Style) */}
       {isSelectingProfile && <ProfileSelectionScreen />}
 

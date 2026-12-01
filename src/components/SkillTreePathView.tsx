@@ -38,7 +38,7 @@ export const SkillTreePathView: React.FC<SkillTreePathViewProps> = ({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto py-6 px-4">
+    <div className="w-full max-w-4xl mx-auto py-4 sm:py-6 px-1 sm:px-4 overflow-x-hidden">
       {/* Gamified Header Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950/60 via-zinc-900 to-zinc-950 border border-indigo-500/30 p-6 sm:p-8 mb-10 shadow-xl">
         <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />

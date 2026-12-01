@@ -97,7 +97,7 @@ export const ProfileMenu: React.FC = () => {
           size="sm"
           className="ring-2 ring-white dark:ring-zinc-900 shadow-sm"
         />
-        <div className="flex flex-col text-left leading-tight hidden xs:flex">
+        <div className="hidden sm:flex flex-col text-left leading-tight">
           <div className="flex items-center gap-1">
             <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 max-w-[85px] sm:max-w-[110px] truncate">
               {activeProfile.name}
