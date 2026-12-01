@@ -112,16 +112,18 @@ export const PomodoroTimer: React.FC = () => {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-12 mt-1.5 w-72 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-900 dark:text-zinc-100">
-              <Timer className="w-4 h-4 text-indigo-500" />
-              <span>Pomodoro Fokus-Timer</span>
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+          <div className="fixed sm:absolute right-4 sm:right-0 left-4 sm:left-auto top-16 sm:top-auto sm:mt-1.5 sm:w-72 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                <Timer className="w-4 h-4 text-indigo-500" />
+                <span>Pomodoro Fokus-Timer</span>
+              </div>
+              <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500">
+                {preset}
+              </span>
             </div>
-            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500">
-              {preset}
-            </span>
-          </div>
 
           <div className="flex rounded-xl bg-zinc-100 dark:bg-zinc-800/80 p-1 mb-3">
             <button
@@ -216,6 +218,7 @@ export const PomodoroTimer: React.FC = () => {
             </div>
           </div>
         </div>
+        </>
       )}
     </div>
   );

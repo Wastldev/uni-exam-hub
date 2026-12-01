@@ -164,10 +164,16 @@
   html {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 transition-colors duration-150;
+    overflow-x: clip;
+  }
+
+  button, a, select {
+    touch-action: manipulation;
   }
 }
 
@@ -191,8 +197,10 @@
 
 /* KaTeX overflow handling on mobile */
 .katex-display {
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   padding: 0.25rem 0;
 }
 

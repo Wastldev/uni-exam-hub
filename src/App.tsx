@@ -200,7 +200,7 @@ export const App: React.FC = () => {
 
       {/* SIDEBAR NAVIGATION */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-r border-zinc-200 dark:border-zinc-800 flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 no-print ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-[100dvh] w-72 shrink-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-r border-zinc-200 dark:border-zinc-800 flex flex-col transition-transform duration-200 lg:translate-x-0 no-print ${
           isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -374,7 +374,7 @@ export const App: React.FC = () => {
                 <button
                   key={topic.id}
                   onClick={() => handleOpenTopic(topic.id, 'sheet')}
-                  className={`w-full text-left px-2.5 py-2 rounded-xl text-xs font-medium transition-all flex items-start gap-2.5 group ${
+                  className={`w-full text-left px-2.5 py-2.5 lg:py-2 rounded-xl text-xs font-medium transition-all flex items-start gap-2.5 group ${
                     isSelected
                       ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-200 font-semibold shadow-xs'
                       : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
@@ -402,7 +402,7 @@ export const App: React.FC = () => {
         </div>
 
         {/* Footer info & Profile Backup Buttons */}
-        <div className="p-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+        <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-zinc-200 dark:border-zinc-800 space-y-2">
           {activeSubject.isPlaceholder && (
             <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-900/60 text-[11px] text-amber-700 dark:text-amber-300">
               Skripte für dieses Fach sind noch im Posteingang.
@@ -450,14 +450,30 @@ export const App: React.FC = () => {
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-30 h-14 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-3 no-print">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 min-h-[3.5rem] pt-[env(safe-area-inset-top)] bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 no-print">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300"
+              className="lg:hidden p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 shrink-0"
+              aria-label="Menü öffnen"
             >
               <Menu className="w-4 h-4" />
             </button>
+
+            {/* Compact mobile title */}
+            <div className="flex sm:hidden items-center gap-1.5 text-xs min-w-0">
+              <span className="font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+                {activeSubject.shortName}
+              </span>
+              <span className="text-zinc-400">/</span>
+              <span className="font-medium text-zinc-800 dark:text-zinc-200 truncate">
+                {viewMode === 'dashboard' && 'Übersicht'}
+                {viewMode === 'plan' && 'Lernplan'}
+                {viewMode === 'topic' &&
+                  activeTopic &&
+                  `Kap. ${activeTopic.number}`}
+              </span>
+            </div>
 
             <div className="hidden sm:flex items-center gap-2 text-xs text-zinc-500 truncate">
               <span className="font-semibold text-zinc-800 dark:text-zinc-200">
@@ -474,7 +490,7 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Gamification Stats: Streak & Level */}
             <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs">
               <Flame className="w-4 h-4 text-amber-500 animate-pulse" />
@@ -485,7 +501,7 @@ export const App: React.FC = () => {
 
             <button
               onClick={() => setIsBadgesOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 text-xs text-indigo-600 dark:text-indigo-400 font-bold transition"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 text-xs text-indigo-600 dark:text-indigo-400 font-bold transition"
               title="Trophäen & XP ansehen"
             >
               <Trophy className="w-3.5 h-3.5 text-indigo-500" />
@@ -498,7 +514,7 @@ export const App: React.FC = () => {
             {/* Sound Mute/Unmute */}
             <button
               onClick={toggleSound}
-              className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+              className="hidden sm:flex p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
               title={progress.soundEnabled !== false ? 'Sound stummschalten' : 'Sound aktivieren'}
             >
               {progress.soundEnabled !== false ? (
@@ -508,10 +524,10 @@ export const App: React.FC = () => {
               )}
             </button>
 
-            {/* Global Search Trigger (Ctrl + K) */}
+            {/* Global Search Trigger (Ctrl + K) - Desktop/Tablet */}
             <button
               onClick={() => setIsSearchOpen(true)}
-              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800/90 hover:bg-zinc-200/80 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-xs text-zinc-500 dark:text-zinc-400 transition-colors"
+              className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800/90 hover:bg-zinc-200/80 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-xs text-zinc-500 dark:text-zinc-400 transition-colors"
             >
               <Search className="w-3.5 h-3.5" />
               <span className="hidden md:inline">
@@ -551,7 +567,7 @@ export const App: React.FC = () => {
             {/* Settings & Theme Modal Trigger */}
             <button
               onClick={() => setIsSettingsOpen(true)}
-              className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+              className="hidden sm:flex p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/80 text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
               title="Einstellungen & Theme anpassen"
             >
               <Settings className="w-4 h-4" />
@@ -563,7 +579,7 @@ export const App: React.FC = () => {
         </header>
 
         {/* Main Viewport */}
-        <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print-full-width">
+        <main className="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 pb-24 lg:py-8 print-full-width">
           {viewMode === 'dashboard' && (
             <DashboardView
               subjects={subjects}
@@ -635,6 +651,85 @@ export const App: React.FC = () => {
           )}
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-lg border-t border-zinc-200 dark:border-zinc-800 pb-[env(safe-area-inset-bottom)] no-print"
+      >
+        <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('dashboard');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
+              viewMode === 'dashboard'
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-zinc-500 dark:text-zinc-400'
+            }`}
+          >
+            <LayoutDashboard className="w-5 h-5" />
+            <span>Übersicht</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('plan');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
+              viewMode === 'plan'
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-zinc-500 dark:text-zinc-400'
+            }`}
+          >
+            <CalendarRange className="w-5 h-5" />
+            <span>Lernplan</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsMobileSidebarOpen(true)}
+            className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
+              viewMode === 'topic' || isMobileSidebarOpen
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-zinc-500 dark:text-zinc-400'
+            }`}
+          >
+            <BookOpen className="w-5 h-5" />
+            <span>Kapitel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(true)}
+            className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
+              isSearchOpen
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-zinc-500 dark:text-zinc-400'
+            }`}
+          >
+            <Search className="w-5 h-5" />
+            <span>Suche</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsSettingsOpen(true)}
+            className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
+              isSettingsOpen
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-zinc-500 dark:text-zinc-400'
+            }`}
+          >
+            <Settings className="w-5 h-5" />
+            <span>Theme</span>
+          </button>
+        </div>
+      </nav>
 
       {/* Global Search Modal */}
       <SearchModal

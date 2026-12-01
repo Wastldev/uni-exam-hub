@@ -222,17 +222,18 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
         </p>
 
         {/* Sub-Navigation Tabs */}
-        <div className="flex items-center gap-2 mt-6 pt-4 border-t border-zinc-100 dark:border-zinc-800 no-print overflow-x-auto">
+        <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 mt-6 pt-4 border-t border-zinc-100 dark:border-zinc-800 no-print">
           <button
             onClick={() => onTabChange('sheet')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold transition-all ${
               activeTab === 'sheet'
                 ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-sm'
                 : 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800'
             }`}
           >
-            <BookOpen className="w-4 h-4" />
-            Lernzettel ({topic.sections.length} Abschnitte)
+            <BookOpen className="w-4 h-4 shrink-0" />
+            <span className="sm:hidden">Lernzettel</span>
+            <span className="hidden sm:inline">Lernzettel ({topic.sections.length} Abschnitte)</span>
           </button>
 
           <button
@@ -241,26 +242,28 @@ export const TopicDetailView: React.FC<TopicDetailViewProps> = ({
               setIsFlipped(false);
               onTabChange('flashcards');
             }}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold transition-all ${
               activeTab === 'flashcards'
                 ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-sm'
                 : 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800'
             }`}
           >
-            <Layers className="w-4 h-4" />
-            Karteikarten ({topic.flashcards.length})
+            <Layers className="w-4 h-4 shrink-0" />
+            <span className="sm:hidden">Karten ({topic.flashcards.length})</span>
+            <span className="hidden sm:inline">Karteikarten ({topic.flashcards.length})</span>
           </button>
 
           <button
             onClick={() => onTabChange('quiz')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+            className={`inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold transition-all ${
               activeTab === 'quiz'
                 ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-sm'
                 : 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800'
             }`}
           >
-            <HelpCircle className="w-4 h-4" />
-            Klausur-Quiz ({topic.quiz.length} Fragen)
+            <HelpCircle className="w-4 h-4 shrink-0" />
+            <span className="sm:hidden">Quiz ({topic.quiz.length})</span>
+            <span className="hidden sm:inline">Klausur-Quiz ({topic.quiz.length} Fragen)</span>
           </button>
 
           {/* Math Exercise Trainer Tab */}
