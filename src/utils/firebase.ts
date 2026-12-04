@@ -51,11 +51,22 @@ export async function logoutFirebase(): Promise<void> {
 }
 
 /**
+ * Remove undefined values recursively so Firestore setDoc never rejects a payload.
+ */
+function sanitizeForFirestore(data: Record<string, unknown>): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(data)) as Record<string, unknown>;
+}
+
+/**
  * Save user profile data to Firestore
  */
 export async function saveUserDataToCloud(uid: string, data: Record<string, unknown>): Promise<void> {
   const userDocRef = doc(db, 'users', uid);
-  await setDoc(userDocRef, { ...data, updatedAt: new Date().toISOString() }, { merge: true });
+  const cleanData = sanitizeForFirestore({
+    ...data,
+    updatedAt: new Date().toISOString(),
+  });
+  await setDoc(userDocRef, cleanData, { merge: true });
 }
 
 /**

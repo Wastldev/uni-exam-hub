@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { UserProfile, ProfileData } from '../types/profile';
 import { UserProgressState, TopicStatus, FlashcardRating } from '../content/types';
-import { ThemeSettings } from '../utils/storage';
+import { ThemeSettings, getDefaultProgressState } from '../utils/storage';
 import { soundManager } from '../utils/sound';
 import { triggerConfetti, triggerSuperConfetti, calculateLevel } from '../utils/gamification';
 import {
@@ -42,6 +42,8 @@ interface ProfileContextType {
   isSyncing: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+  pullFromCloud: () => Promise<{ success: boolean; message: string }>;
+  pushToCloud: () => Promise<{ success: boolean; message: string }>;
 
   // Actions
   selectProfile: (profileId: string) => void;
@@ -93,74 +95,216 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return loadProfileData(initialId);
   });
 
+  // Refs to avoid stale closures and prevent auto-save from overwriting cloud data before initial load completes
+  const currentDataRef = useRef<ProfileData>(currentData);
+  currentDataRef.current = currentData;
+  const activeProfileIdRef = useRef<string | null>(activeProfileId);
+  activeProfileIdRef.current = activeProfileId;
+  const cloudSyncReadyRef = useRef<boolean>(false);
+  const skipNextCloudSaveRef = useRef<boolean>(false);
+  const explicitSignInInProgressRef = useRef<boolean>(false);
+
+  const normalizeCloudProfileData = useCallback((cloudData: Record<string, unknown>): ProfileData => {
+    const defaults = getDefaultProgressState();
+    const rawProfile = (cloudData.profile || {}) as Partial<UserProfile>;
+    const rawProgress = (cloudData.progress || {}) as Partial<UserProgressState>;
+    const targetId = rawProfile.id || activeProfileIdRef.current || PROFILE_1_ID;
+
+    const themeSettings: ThemeSettings =
+      (cloudData.themeSettings as ThemeSettings) ||
+      rawProfile.themeSettings ||
+      { mode: 'dark', accent: 'indigo', surface: 'zinc' };
+
+    const normalizedProfile: UserProfile = {
+      id: targetId,
+      name: rawProfile.name || 'Profil',
+      nickname: rawProfile.nickname ?? '',
+      avatarUrl: rawProfile.avatarUrl ?? null,
+      accentColor: rawProfile.accentColor || '#6366f1',
+      themeSettings,
+      pomodoroPreset: (cloudData.pomodoroPreset as '25/5' | '50/10') || rawProfile.pomodoroPreset || '25/5',
+      createdAt: rawProfile.createdAt || new Date().toISOString(),
+    };
+
+    const normalizedProgress: UserProgressState = {
+      ...defaults,
+      ...rawProgress,
+      examDates: { ...defaults.examDates, ...(rawProgress.examDates || {}) },
+      bufferDays: { ...defaults.bufferDays, ...(rawProgress.bufferDays || {}) },
+      topicStatus: rawProgress.topicStatus || {},
+      flashcardRatings: rawProgress.flashcardRatings || {},
+      quizScores: rawProgress.quizScores || {},
+      mathProblemRatings: rawProgress.mathProblemRatings || {},
+      topicNotes: rawProgress.topicNotes || {},
+      lastActiveSubjectId: rawProgress.lastActiveSubjectId || defaults.lastActiveSubjectId,
+      lastActiveTopicId: rawProgress.lastActiveTopicId || defaults.lastActiveTopicId,
+    };
+
+    return {
+      profile: normalizedProfile,
+      progress: normalizedProgress,
+      themeSettings,
+      pomodoroPreset: normalizedProfile.pomodoroPreset || '25/5',
+    };
+  }, []);
+
+  const applyCloudData = useCallback((cloudData: Record<string, unknown>) => {
+    const normalized = normalizeCloudProfileData(cloudData);
+    const targetId = normalized.profile.id;
+
+    // Prevent the local state update from triggering an immediate redundant cloud write
+    skipNextCloudSaveRef.current = true;
+
+    // Persist to localStorage and update profiles list so activeProfile & ProfileSelectionScreen update immediately
+    saveProfileData(targetId, normalized);
+    setProfiles((prev) => {
+      const exists = prev.some((p) => p.id === targetId);
+      const next = exists
+        ? prev.map((p) => (p.id === targetId ? { ...p, ...normalized.profile } : p))
+        : [...prev, normalized.profile];
+      saveProfilesList(next);
+      return next;
+    });
+
+    setCurrentData(normalized);
+    if (activeProfileIdRef.current !== targetId) {
+      saveActiveProfileId(targetId);
+      setActiveProfileId(targetId);
+    }
+    setIsSelectingProfile(false);
+  }, [normalizeCloudProfileData]);
+
   // Track Firebase Auth state
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      cloudSyncReadyRef.current = false;
       setCurrentUser(user);
+
       if (user) {
+        // If signInWithGoogle is actively handling the login flow, let it finish without racing
+        if (explicitSignInInProgressRef.current) {
+          return;
+        }
         setIsSyncing(true);
         try {
           const cloudData = await loadUserDataFromCloud(user.uid);
           if (cloudData && cloudData.profile) {
-            // Update profile with cloud data
-            setCurrentData(cloudData as unknown as ProfileData);
+            applyCloudData(cloudData);
           } else {
             // Initial upload of existing local data to cloud
-            await saveUserDataToCloud(user.uid, currentData as unknown as Record<string, unknown>);
+            await saveUserDataToCloud(user.uid, currentDataRef.current as unknown as Record<string, unknown>);
           }
         } catch (err) {
           console.warn('Cloud sync load failed:', err);
         } finally {
+          cloudSyncReadyRef.current = true;
           setIsSyncing(false);
         }
       }
     });
     return () => unsubscribe();
-  }, []);
+  }, [applyCloudData]);
 
-  // Whenever local data changes and user is logged in, sync to Firestore
+  // Whenever local data changes and user is logged in (after initial cloud load), sync to Firestore
   useEffect(() => {
-    if (currentUser) {
-      saveUserDataToCloud(currentUser.uid, currentData as unknown as Record<string, unknown>).catch(
-        (err) => console.warn('Background cloud save failed:', err)
-      );
+    if (!currentUser || !cloudSyncReadyRef.current) {
+      return;
     }
+    if (skipNextCloudSaveRef.current) {
+      skipNextCloudSaveRef.current = false;
+      return;
+    }
+    saveUserDataToCloud(currentUser.uid, currentData as unknown as Record<string, unknown>).catch(
+      (err) => console.warn('Background cloud save failed:', err)
+    );
   }, [currentUser, currentData]);
 
   const signInWithGoogle = useCallback(async () => {
+    explicitSignInInProgressRef.current = true;
+    cloudSyncReadyRef.current = false;
     setIsSyncing(true);
     try {
       const user = await loginWithGoogle();
       setCurrentUser(user);
       const cloudData = await loadUserDataFromCloud(user.uid);
       if (cloudData && cloudData.profile) {
-        setCurrentData(cloudData as unknown as ProfileData);
+        applyCloudData(cloudData);
       } else {
-        // Upload local data
-        const updatedProfile = {
-          ...currentData.profile,
-          name: user.displayName || currentData.profile.name,
-          avatarUrl: user.photoURL || currentData.profile.avatarUrl,
+        // Upload local data; only fall back to Google name/photo if profile is still default
+        const localData = currentDataRef.current;
+        const isDefaultName = !localData.profile.name || localData.profile.name === 'Profil 1' || localData.profile.name === 'Profil 2';
+        const updatedProfile: UserProfile = {
+          ...localData.profile,
+          name: isDefaultName && user.displayName ? user.displayName : localData.profile.name,
+          avatarUrl: localData.profile.avatarUrl || user.photoURL || null,
         };
-        const payload = {
-          ...currentData,
+        const payload: ProfileData = {
+          ...localData,
           profile: updatedProfile,
         };
+        skipNextCloudSaveRef.current = true;
+        saveProfileData(updatedProfile.id, payload);
+        setProfiles((prev) => {
+          const next = prev.map((p) => (p.id === updatedProfile.id ? updatedProfile : p));
+          saveProfilesList(next);
+          return next;
+        });
         setCurrentData(payload);
         await saveUserDataToCloud(user.uid, payload as unknown as Record<string, unknown>);
       }
+      cloudSyncReadyRef.current = true;
       triggerConfetti();
       soundManager.playSuccess();
     } catch (err) {
       console.error('Google Sign-in failed:', err);
       alert('Google-Anmeldung fehlgeschlagen. Bitte prüfe die Verbindung oder Popup-Blocker.');
     } finally {
+      explicitSignInInProgressRef.current = false;
       setIsSyncing(false);
     }
-  }, [currentData]);
+  }, [applyCloudData]);
+
+  const pullFromCloud = useCallback(async (): Promise<{ success: boolean; message: string }> => {
+    if (!currentUser) {
+      return { success: false, message: 'Bitte zuerst mit Google anmelden.' };
+    }
+    setIsSyncing(true);
+    try {
+      const cloudData = await loadUserDataFromCloud(currentUser.uid);
+      if (cloudData && cloudData.profile) {
+        applyCloudData(cloudData);
+        soundManager.playSuccess();
+        return { success: true, message: 'Profil & Lernstand aus der Cloud geladen!' };
+      }
+      return { success: false, message: 'Kein gespeichertes Profil in der Cloud gefunden.' };
+    } catch (err) {
+      console.error('Manual cloud load failed:', err);
+      return { success: false, message: 'Laden aus der Cloud fehlgeschlagen.' };
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [currentUser, applyCloudData]);
+
+  const pushToCloud = useCallback(async (): Promise<{ success: boolean; message: string }> => {
+    if (!currentUser) {
+      return { success: false, message: 'Bitte zuerst mit Google anmelden.' };
+    }
+    setIsSyncing(true);
+    try {
+      await saveUserDataToCloud(currentUser.uid, currentDataRef.current as unknown as Record<string, unknown>);
+      soundManager.playSuccess();
+      return { success: true, message: 'Profil & Lernstand in der Cloud gespeichert!' };
+    } catch (err) {
+      console.error('Manual cloud save failed:', err);
+      return { success: false, message: 'Speichern in der Cloud fehlgeschlagen.' };
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [currentUser]);
 
   const signOut = useCallback(async () => {
     try {
+      cloudSyncReadyRef.current = false;
       await logoutFirebase();
       setCurrentUser(null);
     } catch (err) {
@@ -566,6 +710,8 @@ export const ProfileProvider: React.FC<{ children: React.ReactNode }> = ({ child
         isSyncing,
         signInWithGoogle,
         signOut,
+        pullFromCloud,
+        pushToCloud,
         selectProfile,
         openProfileSelection,
         openEditModal,

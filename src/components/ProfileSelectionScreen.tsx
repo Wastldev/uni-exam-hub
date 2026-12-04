@@ -1,11 +1,21 @@
 import React, { useState } from 'react';
 import { useProfile } from '../context/ProfileContext';
 import { ProfileAvatar } from './ProfileAvatar';
-import { Edit3, CheckCircle2, Sparkles, BookOpen, UserCheck, ShieldCheck } from 'lucide-react';
+import { Edit3, Sparkles, BookOpen, ShieldCheck, Cloud, CloudDownload, RefreshCw } from 'lucide-react';
 
 export const ProfileSelectionScreen: React.FC = () => {
-  const { profiles, selectProfile, openEditModal, getProfileProgressPercent } = useProfile();
+  const {
+    profiles,
+    selectProfile,
+    openEditModal,
+    getProfileProgressPercent,
+    currentUser,
+    isSyncing,
+    signInWithGoogle,
+    pullFromCloud,
+  } = useProfile();
   const [isManaging, setIsManaging] = useState(false);
+  const [cloudNotice, setCloudNotice] = useState<string | null>(null);
 
   return (
     <div className="fixed inset-0 z-50 bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center p-4 sm:p-6 select-none overflow-y-auto animate-in fade-in duration-300">
@@ -114,7 +124,47 @@ export const ProfileSelectionScreen: React.FC = () => {
         >
           {isManaging ? 'Fertig' : 'Profile verwalten'}
         </button>
+
+        {currentUser ? (
+          <button
+            type="button"
+            disabled={isSyncing}
+            onClick={async () => {
+              const res = await pullFromCloud();
+              setCloudNotice(res.message);
+              setTimeout(() => setCloudNotice(null), 4000);
+            }}
+            className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wider uppercase border bg-indigo-600/20 text-indigo-300 border-indigo-500/40 hover:bg-indigo-600/30 hover:text-white transition-all flex items-center gap-2 disabled:opacity-50"
+          >
+            {isSyncing ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : (
+              <CloudDownload className="w-4 h-4" />
+            )}
+            <span>Aus Cloud laden</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={isSyncing}
+            onClick={() => signInWithGoogle()}
+            className="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wider uppercase border bg-zinc-900/80 text-zinc-200 border-zinc-700/80 hover:text-white hover:border-indigo-500/60 hover:bg-zinc-800 transition-all flex items-center gap-2 disabled:opacity-50"
+          >
+            {isSyncing ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : (
+              <Cloud className="w-4 h-4 text-indigo-400" />
+            )}
+            <span>{isSyncing ? 'Verbinde...' : 'Mit Google aus Cloud laden'}</span>
+          </button>
+        )}
       </div>
+
+      {cloudNotice && (
+        <div className="relative z-10 mt-4 px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-medium text-zinc-200 shadow-lg">
+          {cloudNotice}
+        </div>
+      )}
 
       {/* Footer Info */}
       <div className="mt-12 text-center text-xs text-zinc-400 flex items-center justify-center gap-4">

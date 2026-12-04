@@ -13,6 +13,8 @@ import {
   Check,
   Cloud,
   CloudOff,
+  CloudDownload,
+  CloudUpload,
   LogOut,
   RefreshCw,
 } from 'lucide-react';
@@ -32,6 +34,8 @@ export const ProfileMenu: React.FC = () => {
     isSyncing,
     signInWithGoogle,
     signOut,
+    pullFromCloud,
+    pushToCloud,
   } = useProfile();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -168,24 +172,57 @@ export const ProfileMenu: React.FC = () => {
           </div>
 
           {/* Google Cloud Sync Button */}
-          <div className="p-2 border-b border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-950/40">
+          <div className="p-2 border-b border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-950/40 space-y-2">
             {currentUser ? (
-              <div className="flex items-center justify-between px-2 py-1">
-                <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
-                  {isSyncing ? (
-                    <RefreshCw className="w-3.5 h-3.5 text-indigo-500 animate-spin" />
-                  ) : (
-                    <Cloud className="w-3.5 h-3.5 text-emerald-500" />
-                  )}
-                  <span>Mit Google verbunden</span>
+              <>
+                <div className="flex items-center justify-between px-2 py-0.5">
+                  <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
+                    {isSyncing ? (
+                      <RefreshCw className="w-3.5 h-3.5 text-indigo-500 animate-spin" />
+                    ) : (
+                      <Cloud className="w-3.5 h-3.5 text-emerald-500" />
+                    )}
+                    <span>Mit Google verbunden</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => signOut()}
+                    className="text-[11px] text-rose-500 hover:text-rose-400 flex items-center gap-1"
+                  >
+                    <LogOut className="w-3 h-3" /> Abmelden
+                  </button>
                 </div>
-                <button
-                  onClick={() => signOut()}
-                  className="text-[11px] text-rose-500 hover:text-rose-400 flex items-center gap-1"
-                >
-                  <LogOut className="w-3 h-3" /> Abmelden
-                </button>
-              </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    disabled={isSyncing}
+                    onClick={async () => {
+                      const res = await pullFromCloud();
+                      setNotification(res.message);
+                      setTimeout(() => setNotification(null), 4000);
+                    }}
+                    className="flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 transition disabled:opacity-50"
+                    title="Profil & Lernstand aus der Cloud herunterladen"
+                  >
+                    <CloudDownload className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    <span>Aus Cloud laden</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSyncing}
+                    onClick={async () => {
+                      const res = await pushToCloud();
+                      setNotification(res.message);
+                      setTimeout(() => setNotification(null), 4000);
+                    }}
+                    className="flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 transition disabled:opacity-50"
+                    title="Aktuelles Profil & Lernstand in die Cloud hochladen"
+                  >
+                    <CloudUpload className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                    <span>In Cloud sichern</span>
+                  </button>
+                </div>
+              </>
             ) : (
               <button
                 type="button"
