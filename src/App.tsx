@@ -20,6 +20,8 @@ import {
   Volume2,
   VolumeX,
   Milestone,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { subjects } from './content';
 import { STATUS_CONFIG } from './utils/storage';
@@ -75,6 +77,13 @@ export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isBadgesOpen, setIsBadgesOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('uni-exam-hub-sidebar-collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
   const legacyBackupInputRef = useRef<HTMLInputElement>(null);
 
@@ -98,12 +107,27 @@ export const App: React.FC = () => {
     activeSubject.topics.find((t) => t.id === activeTopicId) ||
     activeSubject.topics[0];
 
-  // Global Ctrl+K / Cmd+K shortcut
+  const toggleSidebarCollapsed = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('uni-exam-hub-sidebar-collapsed', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  // Global Ctrl+K / Cmd+K (search) and Ctrl+B / Cmd+B (sidebar toggle) shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsSearchOpen((open) => !open);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleSidebarCollapsed();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -200,10 +224,15 @@ export const App: React.FC = () => {
 
       {/* SIDEBAR NAVIGATION */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-[100dvh] w-72 shrink-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-r border-zinc-200 dark:border-zinc-800 flex flex-col transition-transform duration-200 lg:translate-x-0 no-print ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-[100dvh] w-72 shrink-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-r border-zinc-200 dark:border-zinc-800 overflow-hidden transition-all duration-300 ease-in-out no-print ${
           isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        } ${
+          isSidebarCollapsed
+            ? 'lg:w-0 lg:border-r-0 lg:opacity-0 lg:pointer-events-none'
+            : 'lg:w-72 lg:translate-x-0 lg:opacity-100'
         }`}
       >
+        <div className="w-72 h-full flex flex-col">
         {/* Brand Header */}
         <div className="h-16 px-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -250,6 +279,16 @@ export const App: React.FC = () => {
             className="lg:hidden p-1.5 rounded-lg text-zinc-400 hover:text-zinc-600"
           >
             <X className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleSidebarCollapsed}
+            className="hidden lg:flex p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            title="Seitenleiste einklappen (Strg+B)"
+            aria-label="Seitenleiste einklappen"
+          >
+            <PanelLeftClose className="w-4 h-4" />
           </button>
         </div>
 
@@ -445,6 +484,7 @@ export const App: React.FC = () => {
             <span>2 Profile aktiv</span>
           </div>
         </div>
+        </div>
       </aside>
 
       {/* MAIN CONTENT AREA */}
@@ -458,6 +498,36 @@ export const App: React.FC = () => {
               aria-label="Menü öffnen"
             >
               <Menu className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleSidebarCollapsed}
+              className={`hidden lg:flex items-center gap-1.5 p-2 rounded-lg border transition-colors shrink-0 ${
+                isSidebarCollapsed
+                  ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20'
+                  : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+              }`}
+              title={
+                isSidebarCollapsed
+                  ? 'Seitenleiste ausklappen (Strg+B)'
+                  : 'Seitenleiste einklappen (Strg+B)'
+              }
+              aria-label={
+                isSidebarCollapsed
+                  ? 'Seitenleiste ausklappen'
+                  : 'Seitenleiste einklappen'
+              }
+              aria-expanded={!isSidebarCollapsed}
+            >
+              {isSidebarCollapsed ? (
+                <>
+                  <PanelLeftOpen className="w-4 h-4" />
+                  <span className="text-xs font-semibold">Menü</span>
+                </>
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
             </button>
 
             {/* Compact mobile title */}
@@ -579,7 +649,11 @@ export const App: React.FC = () => {
         </header>
 
         {/* Main Viewport */}
-        <main className="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 pb-24 lg:py-8 print-full-width">
+        <main
+          className={`flex-1 w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 pb-24 lg:py-8 print-full-width transition-all duration-300 ${
+            isSidebarCollapsed ? 'max-w-7xl' : 'max-w-5xl'
+          }`}
+        >
           {viewMode === 'dashboard' && (
             <DashboardView
               subjects={subjects}
